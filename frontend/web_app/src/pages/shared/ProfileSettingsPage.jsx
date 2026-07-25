@@ -63,13 +63,13 @@ const ProfileSettingsPage = () => {
           <Card>
             <div className="flex items-center gap-6 mb-10 pb-8 border-b border-gray-50">
               <div className="w-24 h-24 rounded-2xl bg-primary-light flex items-center justify-center text-primary-dark text-3xl font-bold border-4 border-white shadow-xl">
-                {user?.name.charAt(0)}
+                {user?.name ? user.name.charAt(0) : 'U'}
               </div>
               <div>
-                <h2 className="text-xl font-bold text-text-primary">{user?.name}</h2>
+                <h2 className="text-xl font-bold text-text-primary">{user?.name || 'User Profile'}</h2>
                 <div className="flex gap-2 mt-2">
-                  <Badge variant={user?.role === 'doctor' ? 'purple' : 'teal'} className="capitalize">{user?.role}</Badge>
-                  <Badge variant="gray">Patient ID: {user?.uid.slice(0, 8)}</Badge>
+                  <Badge variant={user?.role === 'doctor' ? 'purple' : 'teal'} className="capitalize">{user?.role || 'Patient'}</Badge>
+                  <Badge variant="gray">Patient ID: {user?.uid ? user.uid.slice(0, 8) : 'GUEST'}</Badge>
                 </div>
               </div>
             </div>
@@ -80,13 +80,14 @@ const ProfileSettingsPage = () => {
                 <Input label="Email Address" disabled {...register('email')} className="opacity-60" />
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-medium text-text-secondary">Gender</label>
-                  <p className="px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium capitalize">{user?.gender}</p>
+                  <p className="px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium capitalize">{user?.gender || 'Not specified'}</p>
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-medium text-text-secondary">Date of Birth</label>
-                  <p className="px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium">{user?.dob}</p>
+                  <p className="px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium">{user?.dob || 'Not specified'}</p>
                 </div>
               </div>
+
 
               <div className="pt-6 border-t border-gray-50 flex justify-end">
                 <Button type="submit" disabled={mutation.isPending}>

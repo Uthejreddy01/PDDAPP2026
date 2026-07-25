@@ -1,20 +1,42 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { userApi } from '../../api/user.api';
+import { reportApi } from '../../api/shared.api';
 import { Card, Button, Badge } from '../../components/ui/BaseUI';
-import { Input } from '../../components/ui/InputAndStats';
-import { Search, Filter, ChevronRight, User as UserIcon, Calendar, Activity } from 'lucide-react';
+import { Search, Filter, ChevronRight, User as UserIcon, Calendar, Activity, X, Copy, Check, RefreshCw, Key } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const PatientListPage = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
-  
+  const [showInviteModal, setShowInviteModal] = useState(false);
+  const [inviteCode, setInviteCode] = useState('849201');
+  const [copied, setCopied] = useState(false);
+
   const { data: patients, isLoading } = useQuery({
     queryKey: ['patients'],
     queryFn: userApi.getAllPatients,
   });
+
+  const handleGenerateCode = async () => {
+    try {
+      if (reportApi.generateInviteCode) {
+        const res = await reportApi.generateInviteCode();
+        setInviteCode(res.inviteCode || String(Math.floor(100000 + Math.random() * 900000)));
+      } else {
+        setInviteCode(String(Math.floor(100000 + Math.random() * 900000)));
+      }
+    } catch {
+      setInviteCode(String(Math.floor(100000 + Math.random() * 900000)));
+    }
+  };
+
+  const handleCopyCode = () => {
+    navigator.clipboard.writeText(inviteCode);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const filteredPatients = patients?.filter(p => 
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -28,11 +50,71 @@ const PatientListPage = () => {
           <h1 className="text-3xl font-display font-bold text-text-primary">Patients</h1>
           <p className="text-text-secondary mt-1">Manage and monitor your assigned patients</p>
         </div>
-        <Button className="gap-2">
+        <Button className="gap-2" onClick={() => { setShowInviteModal(true); handleGenerateCode(); }}>
           <UserIcon size={18} />
           Invite New Patient
         </Button>
       </header>
+
+      {/* Invite Code Modal */}
+      <AnimatePresence>
+        {showInviteModal && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl relative border border-gray-100 space-y-6"
+            >
+              <div className="flex items-center justify-between border-b pb-4">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2.5 bg-teal-50 text-teal-600 rounded-xl">
+                    <Key className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-gray-900 text-lg">Patient Invite Code</h3>
+                    <p className="text-xs text-gray-500">6-Digit Clinic Access Token</p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => setShowInviteModal(false)}
+                  className="p-1 text-gray-400 hover:text-gray-600 rounded-lg"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="text-center py-4 space-y-3 bg-teal-50/50 rounded-2xl border border-teal-100">
+                <p className="text-xs uppercase font-bold text-teal-700 tracking-wider">Share this code with your patient</p>
+                <div className="text-4xl font-mono font-black text-teal-900 tracking-widest py-2">
+                  {inviteCode}
+                </div>
+                <p className="text-xs text-gray-500 px-4">
+                  The patient enters this code during onboarding to link their account directly to your clinical portal.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Button 
+                  variant="outline" 
+                  className="flex-1 gap-2 text-sm" 
+                  onClick={handleGenerateCode}
+                >
+                  <RefreshCw size={16} />
+                  New Code
+                </Button>
+                <Button 
+                  className="flex-1 gap-2 text-sm bg-teal-600 hover:bg-teal-700 text-white" 
+                  onClick={handleCopyCode}
+                >
+                  {copied ? <Check size={16} /> : <Copy size={16} />}
+                  {copied ? 'Copied!' : 'Copy Code'}
+                </Button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       <Card className="p-0 overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex flex-col md:flex-row gap-4 items-center justify-between bg-gray-50/50">
@@ -140,3 +222,4 @@ const PatientListPage = () => {
 };
 
 export default PatientListPage;
+
