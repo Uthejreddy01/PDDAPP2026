@@ -7,11 +7,15 @@ import { Search, Filter, ChevronRight, User as UserIcon, Calendar, Activity, X, 
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
+import { useAuthStore } from '../../store/authStore';
+import { getDoctorInviteCode } from '../../utils/algorithmUtils';
+
 const PatientListPage = () => {
   const navigate = useNavigate();
+  const { user } = useAuthStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteCode, setInviteCode] = useState('849201');
+  const [inviteCode, setInviteCode] = useState(() => getDoctorInviteCode(user));
   const [copied, setCopied] = useState(false);
 
   const { data: patients, isLoading } = useQuery({
@@ -21,16 +25,13 @@ const PatientListPage = () => {
 
   const handleGenerateCode = async () => {
     try {
-      if (reportApi.generateInviteCode) {
-        const res = await reportApi.generateInviteCode();
-        setInviteCode(res.inviteCode || String(Math.floor(100000 + Math.random() * 900000)));
-      } else {
-        setInviteCode(String(Math.floor(100000 + Math.random() * 900000)));
-      }
+      const res = await reportApi.generateInviteCode();
+      setInviteCode(res.code || res.inviteCode || getDoctorInviteCode(user));
     } catch {
-      setInviteCode(String(Math.floor(100000 + Math.random() * 900000)));
+      setInviteCode(getDoctorInviteCode(user));
     }
   };
+
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(inviteCode);

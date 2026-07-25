@@ -188,10 +188,19 @@ api.interceptors.request.use(async (config) => {
     } else if (config.url.includes('/api/study/comparison')) {
       data = {};
     } else if (config.url.includes('/api/invites/generate')) {
-      data = { code: '123456' };
+      const currentUser = useAuthStore.getState().user;
+      const str = (currentUser?.email || currentUser?.uid || 'doctor@simats.com').toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = (hash << 5) - hash + str.charCodeAt(i);
+        hash |= 0;
+      }
+      const code = (Math.abs(hash) % 900000 + 100000).toString();
+      data = { code, inviteCode: code };
     } else if (config.url.includes('/api/invites/verify/')) {
-      data = { uid: 'd1', name: 'Dr. Sarah Wilson' };
-    } else if (config.url.includes('/api/reports/export/')) {
+      data = { uid: 'd1', name: 'Dr. Sarah Wilson', email: 'doctor@simats.com' };
+    }
+ else if (config.url.includes('/api/reports/export/')) {
       data = new Blob(["%PDF-1.4 mock pdf content"], { type: 'application/pdf' });
     }
 

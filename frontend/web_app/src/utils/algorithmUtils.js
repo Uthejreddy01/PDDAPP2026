@@ -60,3 +60,16 @@ export function getDynamicIntensity(pain, completionPct, trend, recoveryDay = 1)
 
   return { level, reps, holdSec, sets };
 }
+
+export function getDoctorInviteCode(user) {
+  const str = (user?.email || user?.uid || 'doctor@simats.com').toLowerCase();
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = (hash << 5) - hash + str.charCodeAt(i);
+    hash |= 0;
+  }
+  const positiveHash = Math.abs(hash);
+  const code = (positiveHash % 900000 + 100000).toString();
+  return code;
+}
+
