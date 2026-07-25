@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>E2E Automation Quality Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 30px; }
+        .header { text-align: center; margin-bottom: 40px; }
+        .header h1 { font-size: 2.5em; margin-bottom: 5px; color: #38bdf8; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; max-width: 1200px; margin: 0 auto; }
+        .card { background: #1e293b; padding: 25px; border-radius: 12px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); border: 1px solid #334155; }
+        .card h3 { margin-top: 0; color: #94a3b8; border-bottom: 1px solid #334155; padding-bottom: 10px; }
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .stat-box { background: #0f172a; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #334155; }
+        .stat-num { font-size: 2em; font-weight: bold; color: #38bdf8; }
+        .stat-label { color: #94a3b8; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 Automation Quality Dashboard</h1>
+        <p>Live Deployed Target: <strong>https://uthejreddy01.github.io/PDD_2026/</strong></p>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h3>Test Execution Metrics</h3>
+            <div class="stat-grid">
+                <div class="stat-box"><div class="stat-num">0</div><div class="stat-label">Total Test Cases</div></div>
+                <div class="stat-box"><div class="stat-num" style="color: #4ade80">0</div><div class="stat-label">Passed</div></div>
+                <div class="stat-box"><div class="stat-num" style="color: #f87171">0</div><div class="stat-label">Failed</div></div>
+                <div class="stat-box"><div class="stat-num" style="color: #fbbf24">0</div><div class="stat-label">Skipped</div></div>
+            </div>
+            <div style="margin-top: 25px; text-align: center;">
+                <h2>Pass Rate: <span style="color: #f87171">0.0%</span></h2>
+                <p>Quality Gate Status: <strong>FAIL</strong></p>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Distribution Chart</h3>
+            <canvas id="chart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('chart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Passed', 'Failed', 'Skipped'],
+                datasets: [{
+                    data: [0, 0, 0],
+                    backgroundColor: ['#4ade80', '#f87171', '#fbbf24']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { labels: { color: '#f8fafc' } } }
+            }
+        });
+    </script>
+</body>
+</html>

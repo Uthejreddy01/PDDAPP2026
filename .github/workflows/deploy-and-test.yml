@@ -52,7 +52,7 @@ jobs:
       - name: Install Selenium Automation Requirements
         run: |
           python -m pip install --upgrade pip
-          pip install -r automation/requirements.txt
+          pip install -r phase7_automation/requirements.txt
 
       # Stage 3: Build Application
       - name: Stage 3 — Build Web Application
@@ -88,7 +88,7 @@ jobs:
       # Stage 7: Deployment Verification
       - name: Stage 7 — Live Deployment Verification
         run: |
-          python automation/utils/deployment_verifier.py "${{ steps.deployment.outputs.page_url || env.BASE_URL }}"
+          python phase7_automation/utils/deployment_verifier.py "${{ steps.deployment.outputs.page_url || env.BASE_URL }}"
 
       # Stage 8: Run Selenium E2E Tests
       # Stage 9: Generate Reports
@@ -98,7 +98,7 @@ jobs:
           BASE_URL: ${{ steps.deployment.outputs.page_url || env.BASE_URL }}
           HEADLESS: "true"
         run: |
-          python automation/run_tests.py
+          python phase7_automation/run_tests.py
 
       # Stage 11: Upload Artifacts
       - name: Stage 11 — Upload All Reports and Screenshots as Artifacts
@@ -107,20 +107,20 @@ jobs:
         with:
           name: Phase7-E2E-Automation-Reports
           path: |
-            automation/reports/Excel/*.xlsx
-            automation/reports/HTML/*.html
-            automation/reports/JSON/*.json
-            automation/reports/Summary/*.md
-            automation/screenshots/*.png
-            automation/logs/*.log
+            phase7_automation/reports/Excel/*.xlsx
+            phase7_automation/reports/HTML/*.html
+            phase7_automation/reports/JSON/*.json
+            phase7_automation/reports/Summary/*.md
+            phase7_automation/screenshots/*.png
+            phase7_automation/logs/*.log
           retention-days: 30
 
       # Stage 12: Publish Summary
       - name: Stage 12 — Publish GitHub Action Execution Summary
         if: always()
         run: |
-          if [ -f automation/reports/Summary/summary.md ]; then
-            cat automation/reports/Summary/summary.md >> $GITHUB_STEP_SUMMARY
+          if [ -f phase7_automation/reports/Summary/summary.md ]; then
+            cat phase7_automation/reports/Summary/summary.md >> $GITHUB_STEP_SUMMARY
           else
             echo "# Live E2E Execution Complete" >> $GITHUB_STEP_SUMMARY
           fi
@@ -130,4 +130,4 @@ jobs:
         if: always()
         run: |
           mkdir -p .historical_results
-          cp automation/reports/JSON/execution-results.json .historical_results/results-$(date +%Y%m%d_%H%M%S).json || true
+          cp phase7_automation/reports/JSON/execution-results.json .historical_results/results-$(date +%Y%m%d_%H%M%S).json || true
