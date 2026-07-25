@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build and Dist
+dist/
+build/
+bin/
+out/
+.gradle/
+app/build/
+
+# IDE & OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+desktop.ini
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+local.properties
+
+# Logs
+*.log
+compile_log*.txt
+build_log*.txt
+logs/
+
+# Python & Pytest
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+ENV/
+
+# Automation Outputs (captured in CI artifacts)
+automation/reports/Excel/*.xlsx
+automation/reports/HTML/*.html
+automation/reports/JSON/*.json
+automation/reports/Summary/*.md
+automation/screenshots/*.png
+!automation/screenshots/.gitkeep

@@ -1,0 +1,6 @@
+{
+  "valid_admin": { "username": "admin@simats.com", "password": "AdminPassword123!", "role": "ADMIN" },
+  "valid_doctor": { "username": "doctor@simats.com", "password": "DoctorPassword123!", "role": "DOCTOR" },
+  "valid_patient": { "username": "patient@simats.com", "password": "PatientPassword123!", "role": "PATIENT" },
+  "invalid_user": { "username": "invalid@domain.com", "password": "WrongPassword", "role": "GUEST" }
+}

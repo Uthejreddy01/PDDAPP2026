@@ -1,0 +1,15 @@
+{
+  "valid_patient_registration": {
+    "full_name": "John Doe",
+    "email": "johndoe@example.com",
+    "phone": "+1234567890",
+    "surgery_type": "Oral Surgery",
+    "surgery_date": "2026-08-15"
+  },
+  "invalid_emails": [
+    "invalid-email",
+    "user@",
+    "@domain.com",
+    "user@domain"
+  ]
+}
