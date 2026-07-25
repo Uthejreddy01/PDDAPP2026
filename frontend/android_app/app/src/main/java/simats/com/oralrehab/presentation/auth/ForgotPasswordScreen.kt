@@ -48,7 +48,7 @@ fun ForgotPasswordScreen(
                 },
                 actions = {
                     IconButton(onClick = { /* Help */ }) {
-                        Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = "Help", tint = TealPrimary)
+                        Icon(Icons.Outlined.HelpOutline, contentDescription = "Help", tint = TealPrimary)
                     }
                 }
             )

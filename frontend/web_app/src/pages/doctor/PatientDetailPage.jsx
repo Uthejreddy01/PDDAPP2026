@@ -238,14 +238,26 @@ const PatientDetailPage = () => {
             <div className="space-y-3">
               <Button variant="outline" className="w-full justify-start gap-2 text-sm" onClick={() => navigate(`/doctor/patients/${patientId}/override`)}>
                 <Settings size={18} />
-                Override Protocol
+                Intensity Override
               </Button>
-              <Button variant="outline" className="w-full justify-start gap-2 text-sm text-danger hover:bg-red-50 hover:border-red-100">
+              <Button variant="outline" className="w-full justify-start gap-2 text-sm" onClick={() => navigate(`/doctor/patients/${patientId}/debug`)}>
                 <Activity size={18} />
-                Flag High Risk
+                Algorithm Debug
+              </Button>
+              <Button variant="outline" className="w-full justify-start gap-2 text-sm" onClick={() => navigate(`/doctor/patients/${patientId}/chart`)}>
+                <FileText size={18} />
+                Pain & Adherence Chart
+              </Button>
+              <Button variant="outline" className="w-full justify-start gap-2 text-sm" onClick={() => navigate(`/doctor/patients/${patientId}/export`)}>
+                <Download size={18} />
+                Export Clinical Report
+              </Button>
+              <Button variant="primary" className="w-full justify-start gap-2 text-sm" onClick={() => navigate(`/doctor/patients/${patientId}/recommend`)}>
+                <MessageSquare size={18} />
+                Send Recommendation
               </Button>
               <div className="pt-4 border-t border-gray-100 mt-4">
-                <p className="text-xs text-text-secondary mb-2">Algorithm mode is currently set to {patient?.algorithmMode}.</p>
+                <p className="text-xs text-text-secondary mb-2">Algorithm mode is currently set to {patient?.algorithmMode || 'dynamic'}.</p>
                 <Button variant="secondary" size="sm" className="w-full text-xs">
                   Switch to {patient?.algorithmMode === 'dynamic' ? 'Static' : 'Dynamic'}
                 </Button>
@@ -253,6 +265,7 @@ const PatientDetailPage = () => {
             </div>
           </Card>
         </div>
+
       </div>
     </div>
   );

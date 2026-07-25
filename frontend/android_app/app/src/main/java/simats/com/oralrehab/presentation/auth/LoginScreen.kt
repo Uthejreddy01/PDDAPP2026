@@ -89,7 +89,7 @@ fun LoginScreen(
                 },
                 actions = {
                     IconButton(onClick = { /* Help */ }) {
-                        Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = "Help", tint = GrayMuted)
+                        Icon(Icons.Outlined.HelpOutline, contentDescription = "Help", tint = GrayMuted)
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
