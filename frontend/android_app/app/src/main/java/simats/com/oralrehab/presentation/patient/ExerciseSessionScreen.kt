@@ -40,6 +40,7 @@ fun ExerciseSessionScreen(
     exerciseName: String?,
     reps: Int = 10,
     holdTime: Int = 5,
+    sets: Int = 2,
     onBackClick: () -> Unit,
     onCompleteClick: (String, Boolean) -> Unit
 ) {
@@ -99,44 +100,40 @@ fun ExerciseSessionScreen(
             holdTime = holdTime
         )
     }.let { info ->
-        // Override with passed parameters if they are non-zero/valid
         info.copy(
             reps = if (reps > 0) reps else info.reps,
             holdTime = if (holdTime > 0) holdTime else info.holdTime
         )
     }
 
+    var currentSet by remember { mutableIntStateOf(1) }
     var currentRep by remember { mutableIntStateOf(1) }
     var timeLeft by remember { mutableIntStateOf(exerciseData.holdTime) }
     var isHolding by remember { mutableStateOf(true) }
     var progress by remember { mutableFloatStateOf(1f) }
 
-    LaunchedEffect(Unit) {
-        while (currentRep <= exerciseData.reps) {
-            isHolding = true
-            timeLeft = exerciseData.holdTime
-            progress = 1f
-            while (timeLeft > 0) {
-                kotlinx.coroutines.delay(1000L)
+    var isRunning by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isRunning, currentSet, currentRep, timeLeft) {
+        if (isRunning) {
+            kotlinx.coroutines.delay(1000L)
+            if (timeLeft > 1) {
                 timeLeft--
                 progress = timeLeft.toFloat() / exerciseData.holdTime
+            } else {
+                progress = 1f
+                if (currentRep < exerciseData.reps) {
+                    currentRep++
+                    timeLeft = exerciseData.holdTime
+                } else if (currentSet < sets) {
+                    currentSet++
+                    currentRep = 1
+                    timeLeft = exerciseData.holdTime
+                } else {
+                    isRunning = false
+                    onCompleteClick(exerciseName ?: "", true)
+                }
             }
-            
-            if (currentRep == exerciseData.reps) {
-                isHolding = false
-                progress = 0f
-                break
-            }
-            
-            isHolding = false
-            progress = 0f
-            var restTime = 2
-            while (restTime > 0) {
-                kotlinx.coroutines.delay(1000L)
-                restTime--
-            }
-            
-            currentRep++
         }
     }
 
@@ -146,7 +143,7 @@ fun ExerciseSessionScreen(
                 title = {
                     Column {
                         Text(exerciseName ?: "Exercise", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE0F2F1))
-                        Text("SET 1 OF 2", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00897B))
+                        Text("SET $currentSet OF $sets", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF00897B))
                     }
                 },
                 navigationIcon = {
@@ -239,7 +236,7 @@ fun ExerciseSessionScreen(
                 ) {
                     ExerciseStatChip("REPS: ${exerciseData.reps}")
                     ExerciseStatChip("HOLD: ${exerciseData.holdTime}S")
-                    ExerciseStatChip("SETS: 2")
+                    ExerciseStatChip("SETS: $sets")
                     Surface(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(100.dp),
@@ -280,7 +277,7 @@ fun ExerciseSessionScreen(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Text(
-                    "Rep $currentRep / ${exerciseData.reps}",
+                    "Rep $currentRep / ${exerciseData.reps}  •  Set $currentSet / $sets",
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.Bold,
@@ -289,34 +286,72 @@ fun ExerciseSessionScreen(
 
                 Spacer(modifier = Modifier.height(48.dp))
 
-                // Actions
-                Button(
-                    onClick = { onCompleteClick(exerciseName ?: "", true) },
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B))
+                // Playback Control Buttons: START, PAUSE, STOP
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Complete Set", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
+                    Button(
+                        onClick = { isRunning = !isRunning },
+                        modifier = Modifier.weight(2f).height(56.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isRunning) Color(0xFFF57C00) else Color(0xFF00897B)
+                        )
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (isRunning) "PAUSE" else if (currentRep > 1 || timeLeft < exerciseData.holdTime) "RESUME" else "START",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp,
+                                color = Color.White
+                            )
+                        }
+                    }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                OutlinedButton(
-                    onClick = { onCompleteClick(exerciseName ?: "", true) }, 
-                    modifier = Modifier.fillMaxWidth().height(56.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, Color(0xFFC05A5A).copy(alpha = 0.5f))
-                ) {
-                    Text("Partial", color = Color(0xFFC05A5A), fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = {
+                            isRunning = false
+                            currentRep = 1
+                            currentSet = 1
+                            timeLeft = exerciseData.holdTime
+                        },
+                        modifier = Modifier.weight(1f).height(56.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, Color(0xFFD32F2F).copy(alpha = 0.5f))
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Stop, null, tint = Color(0xFFD32F2F))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("STOP", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                Button(
+                    onClick = { onCompleteClick(exerciseName ?: "", true) },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B).copy(alpha = 0.85f))
+                ) {
+                    Text("Tick & Complete Exercise", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 TextButton(
                     onClick = { onCompleteClick(exerciseName ?: "", false) }, 
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Skip Exercise", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold)
+                    Text("Skip Exercise", color = Color.Gray, fontWeight = FontWeight.Bold)
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))

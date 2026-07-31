@@ -8,6 +8,7 @@ data class DailyLogRequest(
     val userId: String,
     val date: String,
     val painLevel: Int,
+    val romMm: Int? = null,
     val feedback: String,
     val reportedBy: String = "self",
     val algorithmMode: String? = null,

@@ -3,24 +3,27 @@ import { useQuery } from '@tanstack/react-query';
 import { logApi } from '../../api/log.api';
 import { useAuthStore } from '../../store/authStore';
 import { Card, Button, Badge } from '../../components/ui/BaseUI';
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle, XCircle, Quote, ChevronRight, Activity, Calendar } from 'lucide-react';
+import { CheckCircle, XCircle, Quote, ChevronRight, Activity, Calendar, BarChart3, TrendingUp } from 'lucide-react';
 
 const RecoveryTrackerPage = () => {
   const { user } = useAuthStore();
   const [selectedLog, setSelectedLog] = useState(null);
   const [showDrawer, setShowDrawer] = useState(false);
+  const [chartType, setChartType] = useState('bar'); // 'bar' | 'line'
+
+  const userId = user?.uid || user?.id;
 
   const { data: logs, isLoading } = useQuery({
-    queryKey: ['logs', user?.uid],
-    queryFn: () => logApi.getLogsForUser(user?.uid),
-    enabled: !!user?.uid,
+    queryKey: ['logs', userId],
+    queryFn: () => logApi.getLogsForUser(userId),
+    enabled: !!userId,
   });
 
   const sortedLogs = logs ? [...logs].sort((a, b) => new Date(a.date) - new Date(b.date)) : [];
   const chartData = sortedLogs.map((log, index) => ({
-    name: `Day ${index + 1}`,
+    name: `Day ${index + 1} (${log.date?.slice(5) || ''})`,
     date: log.date,
     pain: log.painLevel,
     rom: log.romMm || (18 + index * 4),
@@ -47,9 +50,37 @@ const RecoveryTrackerPage = () => {
 
   return (
     <div className="space-y-8 max-w-5xl mx-auto pb-12 relative">
-      <header>
-        <h1 className="text-3xl font-display font-bold text-primary-dark">Recovery Tracker & 7-Day Chart</h1>
-        <p className="text-text-secondary mt-1">Monitor 7-day pain trends and mouth opening mobility (ROM in mm)</p>
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-primary-dark">Recovery Tracker & Dynamic Charts</h1>
+          <p className="text-text-secondary mt-1">Monitor daily pain trends and mouth opening mobility (ROM in mm)</p>
+        </div>
+
+        {/* Chart View Selector Toggles */}
+        <div className="flex bg-gray-100 p-1.5 rounded-2xl gap-1 shrink-0">
+          <button
+            onClick={() => setChartType('bar')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all ${
+              chartType === 'bar'
+                ? 'bg-primary text-white shadow-md'
+                : 'text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            <BarChart3 size={16} />
+            <span>Bar Graph</span>
+          </button>
+          <button
+            onClick={() => setChartType('line')}
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all ${
+              chartType === 'line'
+                ? 'bg-primary text-white shadow-md'
+                : 'text-text-secondary hover:text-text-primary'
+            }`}
+          >
+            <TrendingUp size={16} />
+            <span>Line Trend</span>
+          </button>
+        </div>
       </header>
 
       {isLoading ? (
@@ -58,10 +89,12 @@ const RecoveryTrackerPage = () => {
         <div className="space-y-8">
           {/* Pain & ROM History Chart Card */}
           <Card className="p-6 bg-surface border border-gray-100 shadow-md">
-            <div className="flex items-center justify-between mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <div className="flex items-center gap-2.5 text-primary">
                 <Activity size={20} />
-                <span className="text-xs font-bold text-text-secondary uppercase tracking-widest">7-Day Recovery Progress Chart</span>
+                <span className="text-xs font-bold text-text-secondary uppercase tracking-widest">
+                  {chartType === 'bar' ? 'Daily Recovery Bar Graph' : '7-Day Recovery Trend Chart'}
+                </span>
               </div>
               <div className="flex items-center gap-4 text-xs font-bold">
                 <div className="flex items-center gap-1.5">
@@ -78,45 +111,61 @@ const RecoveryTrackerPage = () => {
             <div className="w-full h-80">
               {chartData.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={chartData} onClick={handleChartClick}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
-                    <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} />
-                    <YAxis yAxisId="left" stroke="#00897B" fontSize={11} domain={[0, 10]} tickLine={false} />
-                    <YAxis yAxisId="right" orientation="right" stroke="#0288D1" fontSize={11} domain={[0, 60]} tickLine={false} />
-                    <Tooltip 
-                      contentStyle={{ background: '#0F172A', color: '#fff', borderRadius: '12px', border: 'none' }}
-                      labelStyle={{ fontWeight: 'bold' }}
-                      formatter={(value, name) => [name === 'pain' ? `${value} / 10` : `${value} mm`, name === 'pain' ? 'Pain Level' : 'Mouth Opening (ROM)']}
-                    />
-                    <Line 
-                      yAxisId="left"
-                      type="monotone" 
-                      dataKey="pain" 
-                      name="pain"
-                      stroke="#00897B" 
-                      strokeWidth={3} 
-                      activeDot={{ r: 8, stroke: '#fff', strokeWidth: 2 }}
-                    />
-                    <Line 
-                      yAxisId="right"
-                      type="monotone" 
-                      dataKey="rom" 
-                      name="rom"
-                      stroke="#0288D1" 
-                      strokeWidth={3} 
-                      activeDot={{ r: 8, stroke: '#fff', strokeWidth: 2 }}
-                    />
-                  </LineChart>
+                  {chartType === 'bar' ? (
+                    <BarChart data={chartData} onClick={handleChartClick}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                      <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} />
+                      <YAxis yAxisId="left" stroke="#00897B" fontSize={11} domain={[0, 10]} tickLine={false} />
+                      <YAxis yAxisId="right" orientation="right" stroke="#0288D1" fontSize={11} domain={[0, 60]} tickLine={false} />
+                      <Tooltip 
+                        contentStyle={{ background: '#0F172A', color: '#fff', borderRadius: '12px', border: 'none' }}
+                        labelStyle={{ fontWeight: 'bold' }}
+                        formatter={(value, name) => [name === 'pain' ? `${value} / 10` : `${value} mm`, name === 'pain' ? 'Pain Level' : 'Mouth Opening (ROM)']}
+                      />
+                      <Bar yAxisId="left" dataKey="pain" name="pain" fill="#00897B" radius={[6, 6, 0, 0]} />
+                      <Bar yAxisId="right" dataKey="rom" name="rom" fill="#0288D1" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  ) : (
+                    <LineChart data={chartData} onClick={handleChartClick}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" />
+                      <XAxis dataKey="name" stroke="#94A3B8" fontSize={11} tickLine={false} />
+                      <YAxis yAxisId="left" stroke="#00897B" fontSize={11} domain={[0, 10]} tickLine={false} />
+                      <YAxis yAxisId="right" orientation="right" stroke="#0288D1" fontSize={11} domain={[0, 60]} tickLine={false} />
+                      <Tooltip 
+                        contentStyle={{ background: '#0F172A', color: '#fff', borderRadius: '12px', border: 'none' }}
+                        labelStyle={{ fontWeight: 'bold' }}
+                        formatter={(value, name) => [name === 'pain' ? `${value} / 10` : `${value} mm`, name === 'pain' ? 'Pain Level' : 'Mouth Opening (ROM)']}
+                      />
+                      <Line 
+                        yAxisId="left"
+                        type="monotone" 
+                        dataKey="pain" 
+                        name="pain"
+                        stroke="#00897B" 
+                        strokeWidth={3} 
+                        activeDot={{ r: 8, stroke: '#fff', strokeWidth: 2 }}
+                      />
+                      <Line 
+                        yAxisId="right"
+                        type="monotone" 
+                        dataKey="rom" 
+                        name="rom"
+                        stroke="#0288D1" 
+                        strokeWidth={3} 
+                        activeDot={{ r: 8, stroke: '#fff', strokeWidth: 2 }}
+                      />
+                    </LineChart>
+                  )}
                 </ResponsiveContainer>
               ) : (
                 <div className="h-full flex items-center justify-center text-text-secondary text-sm">
-                  Not enough data for chart
+                  Not enough recovery log data for chart
                 </div>
               )}
             </div>
             {chartData.length > 0 && (
               <p className="text-center text-[11px] text-text-secondary mt-3">
-                💡 Click any data point on the chart to inspect that specific day's exercise feedback & details.
+                💡 Click any bar or data point to inspect that specific day's exercise feedback & details.
               </p>
             )}
           </Card>

@@ -22,5 +22,7 @@ data class User(
   val assignedHoldSec: Int = 5,
   val isOnboarded: Boolean = false,
   val latestPainLevel: Int? = null,
-  val adherenceRate: Double? = null
+  val adherenceRate: Double? = null,
+  val condition: String? = null,
+  val address: String? = null
 )

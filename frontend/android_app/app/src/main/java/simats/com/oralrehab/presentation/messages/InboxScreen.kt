@@ -83,24 +83,37 @@ fun InboxScreen(
                 }
                 is Resource.Success -> {
                     val messages = messagesState.data ?: emptyList()
+                    val otherUser = (viewModel.otherUserState.value as? Resource.Success)?.data
+                    val currentUser = (viewModel.currentUserState.value as? Resource.Success)?.data
+
+                    val targetDoctorName = if (otherUser != null) {
+                        if (otherUser.name.startsWith("Dr.", ignoreCase = true)) otherUser.name else "Dr. ${otherUser.name}"
+                    } else "Clinical Specialist"
+
+                    val displayTitle = if (role == "doctor") "Patient" else targetDoctorName
+                    val displayInitials = if (role == "doctor") "PT" else displayTitle.split(" ").mapNotNull { it.firstOrNull() }.take(2).joinToString("").uppercase()
+
                     if (messages.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxWidth().padding(64.dp), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(Icons.Default.Inbox, null, tint = Color.LightGray, modifier = Modifier.size(64.dp))
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text("No new messages", color = Color.Gray, fontWeight = FontWeight.Bold)
-                                Text("You're all caught up!", color = Color.Gray, fontSize = 12.sp)
+                        InboxItem(
+                            initials = displayInitials,
+                            title = displayTitle,
+                            time = "Today",
+                            preview = if (role == "doctor") "Tap to open conversation with patient" else "Tap to message $targetDoctorName",
+                            isUnread = false,
+                            onClick = { 
+                                val targetId = if (role == "doctor") currentUser?.uid ?: "" else (currentUser?.doctorId ?: otherUser?.uid ?: "")
+                                if (targetId.isNotBlank()) onMessageClick(targetId)
                             }
-                        }
+                        )
                     } else {
                         messages.forEach { msg ->
                             InboxItem(
-                                initials = if (role == "doctor") "PT" else "DR",
-                                title = if (role == "doctor") "Patient" else "Dr. Aris",
-                                time = msg.timestamp.take(10), // Simplified date
+                                initials = displayInitials,
+                                title = displayTitle,
+                                time = msg.timestamp.take(10),
                                 preview = msg.content,
                                 isUnread = !msg.isRead,
-                                onClick = { onMessageClick(if (role == "doctor") msg.senderId else msg.receiverId) }
+                                onClick = { onMessageClick(if (role == "doctor") msg.senderId else (currentUser?.doctorId ?: msg.senderId)) }
                             )
                         }
                     }

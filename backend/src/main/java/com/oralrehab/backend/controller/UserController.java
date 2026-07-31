@@ -35,9 +35,34 @@ public class UserController {
 
     @GetMapping("/{id}")
     public ResponseEntity<User> getUserById(@PathVariable UUID id) {
-        Optional<User> user = userRepository.findById(id);
-        return user.map(ResponseEntity::ok)
-                   .orElseGet(() -> ResponseEntity.notFound().build());
+        Optional<User> userOpt = userRepository.findById(id);
+        if (userOpt.isPresent()) {
+            User user = userOpt.get();
+            List<DailyLog> logs = dailyLogRepository.findByUserId(user.getId());
+            if (!logs.isEmpty()) {
+                logs.stream()
+                    .max(java.util.Comparator.comparing(DailyLog::getDate))
+                    .ifPresent(latestLog -> user.setLatestPainLevel(latestLog.getPainLevel()));
+
+                long totalExercises = logs.stream()
+                    .filter(l -> l.getExercises() != null)
+                    .flatMap(l -> l.getExercises().stream())
+                    .count();
+                long completedExercises = logs.stream()
+                    .filter(l -> l.getExercises() != null)
+                    .flatMap(l -> l.getExercises().stream())
+                    .filter(e -> Boolean.TRUE.equals(e.getCompleted()))
+                    .count();
+
+                double rate = totalExercises == 0 ? 100.0 : (double) completedExercises / totalExercises * 100.0;
+                user.setAdherenceRate(rate);
+            } else {
+                user.setLatestPainLevel(0);
+                user.setAdherenceRate(100.0);
+            }
+            return ResponseEntity.ok(user);
+        }
+        return ResponseEntity.notFound().build();
     }
 
     // A simple endpoint to get all patients for a specific doctor
@@ -132,7 +157,11 @@ public class UserController {
             if (profileUpdates.getGender() != null) user.setGender(profileUpdates.getGender());
             if (profileUpdates.getSurgeryDate() != null) user.setSurgeryDate(profileUpdates.getSurgeryDate());
             if (profileUpdates.getAlgorithmMode() != null) user.setAlgorithmMode(profileUpdates.getAlgorithmMode());
-            if (profileUpdates.getIsOnboarded() != null) user.setIsOnboarded(profileUpdates.getIsOnboarded());
+            if (profileUpdates.getIsOnboarded() != null) {
+                user.setIsOnboarded(profileUpdates.getIsOnboarded());
+            } else if (Boolean.TRUE.equals(user.getIsOnboarded()) || user.getSurgeryDate() != null) {
+                user.setIsOnboarded(true);
+            }
             
             User updated = userRepository.save(user);
             return ResponseEntity.ok(updated);

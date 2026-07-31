@@ -35,68 +35,74 @@ public class DailyLogController {
 
     @PostMapping
     public ResponseEntity<DailyLogResponse> submitDailyLog(@RequestBody DailyLogRequest request) {
-        // Resolve the user from userId
-        UUID userId;
         try {
-            userId = UUID.fromString(request.getUserId());
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
+            // Resolve the user from userId
+            UUID userId;
+            try {
+                userId = UUID.fromString(request.getUserId());
+            } catch (IllegalArgumentException e) {
+                return ResponseEntity.badRequest().build();
+            }
 
-        Optional<User> userOpt = userRepository.findById(userId);
-        if (userOpt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        User user = userOpt.get();
+            Optional<User> userOpt = userRepository.findById(userId);
+            if (userOpt.isEmpty()) {
+                return ResponseEntity.notFound().build();
+            }
+            User user = userOpt.get();
 
-        // Check if a log already exists for this user and date
-        Optional<DailyLog> existingLogOpt = dailyLogRepository.findByUserId(userId).stream()
-                .filter(l -> request.getDate().equals(l.getDate()))
-                .findFirst();
+            // Check if a log already exists for this user and date
+            Optional<DailyLog> existingLogOpt = dailyLogRepository.findByUserId(userId).stream()
+                    .filter(l -> request.getDate() != null && request.getDate().equals(l.getDate()))
+                    .findFirst();
 
-        boolean isNewLog = existingLogOpt.isEmpty();
-        DailyLog log;
-        if (existingLogOpt.isPresent()) {
-            log = existingLogOpt.get();
-        } else {
-            log = new DailyLog();
-            log.setUser(user);
-            log.setDate(request.getDate());
-        }
-
-        log.setPainLevel(request.getPainLevel());
-        log.setFeedback(request.getFeedback());
-        log.setReportedBy(request.getReportedBy() != null ? request.getReportedBy() : "self");
-        log.setAlgorithmMode(request.getAlgorithmMode() != null ? request.getAlgorithmMode() : user.getAlgorithmMode());
-        log.setOverallStatus(request.getOverallStatus());
-
-        // Map exercise DTOs → ExerciseLog entities
-        if (request.getExercises() != null) {
-            if (log.getExercises() != null) {
-                log.getExercises().clear();
+            boolean isNewLog = existingLogOpt.isEmpty();
+            DailyLog log;
+            if (existingLogOpt.isPresent()) {
+                log = existingLogOpt.get();
             } else {
-                log.setExercises(new ArrayList<>());
+                log = new DailyLog();
+                log.setUser(user);
+                log.setDate(request.getDate());
             }
-            for (DailyLogRequest.ExerciseLogDto dto : request.getExercises()) {
-                ExerciseLog el = new ExerciseLog();
-                el.setDailyLog(log);
-                el.setName(dto.getName());
-                el.setCompleted(Boolean.TRUE.equals(dto.getCompleted()));
-                log.getExercises().add(el);
+
+            log.setPainLevel(request.getPainLevel());
+            log.setRomMm(request.getRomMm());
+            log.setFeedback(request.getFeedback());
+            log.setReportedBy(request.getReportedBy() != null ? request.getReportedBy() : "self");
+            log.setAlgorithmMode(request.getAlgorithmMode() != null ? request.getAlgorithmMode() : user.getAlgorithmMode());
+            log.setOverallStatus(request.getOverallStatus());
+
+            // Map exercise DTOs -> ExerciseLog entities
+            if (request.getExercises() != null) {
+                if (log.getExercises() != null) {
+                    log.getExercises().clear();
+                } else {
+                    log.setExercises(new ArrayList<>());
+                }
+                for (DailyLogRequest.ExerciseLogDto dto : request.getExercises()) {
+                    ExerciseLog el = new ExerciseLog();
+                    el.setDailyLog(log);
+                    el.setName(dto.getName());
+                    el.setCompleted(Boolean.TRUE.equals(dto.getCompleted()));
+                    log.getExercises().add(el);
+                }
             }
+
+            DailyLog savedLog = dailyLogRepository.save(log);
+
+            // Run adaptive algorithm - persists intensity back and increments recoveryDay
+            IntensityResponse nextIntensity = adaptiveAlgorithmService.adaptRoutine(savedLog, isNewLog);
+
+            DailyLogResponse response = new DailyLogResponse(
+                    savedLog.getId().toString(),
+                    nextIntensity
+            );
+
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.internalServerError().build();
         }
-
-        DailyLog savedLog = dailyLogRepository.save(log);
-
-        // Run adaptive algorithm — persists intensity back and increments recoveryDay
-        IntensityResponse nextIntensity = adaptiveAlgorithmService.adaptRoutine(savedLog, isNewLog);
-
-        DailyLogResponse response = new DailyLogResponse(
-                savedLog.getId().toString(),
-                nextIntensity
-        );
-
-        return ResponseEntity.ok(response);
     }
 
     // ─── GET /api/logs/user/{userId} ─────────────────────────────────────────

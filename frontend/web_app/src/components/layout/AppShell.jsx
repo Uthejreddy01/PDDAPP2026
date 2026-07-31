@@ -3,10 +3,12 @@ import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { useUIStore } from '../../store/uiStore';
+import { useSyncProfile } from '../../hooks/useAuth';
 import { motion } from 'framer-motion';
 
 export const AppShell = () => {
   const { sidebarOpen } = useUIStore();
+  useSyncProfile();
 
   return (
     <div className="min-h-screen bg-background">

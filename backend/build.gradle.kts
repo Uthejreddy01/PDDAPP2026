@@ -36,6 +36,12 @@ dependencies {
 	testAnnotationProcessor("org.projectlombok:lombok")
 }
 
+tasks.withType<JavaExec> {
+	jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
 tasks.withType<Test> {
+	jvmArgs("--enable-native-access=ALL-UNNAMED")
 	useJUnitPlatform()
 }
+

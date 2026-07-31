@@ -1,0 +1,20 @@
+config:
+  target: "http://localhost:8080"
+  phases:
+    - duration: 60
+      arrivalRate: 20
+      rampTo: 100
+      name: "Sustained Baseline Load Test (100 VUs / 1 min)"
+  thresholds:
+    - "http.response_time.p95": 500
+    - "http.response_time.max": 1500
+
+scenarios:
+  - name: "Patient & Doctor Real-Time Traffic"
+    flow:
+      - get:
+          url: "/api/health"
+      - get:
+          url: "/api/study/comparison"
+      - get:
+          url: "/api/doctor/patients"

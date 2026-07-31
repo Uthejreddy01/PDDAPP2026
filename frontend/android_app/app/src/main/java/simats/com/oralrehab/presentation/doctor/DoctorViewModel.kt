@@ -5,8 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import okhttp3.ResponseBody
 import simats.com.oralrehab.data.model.*
 import simats.com.oralrehab.domain.repository.OralRehabRepository
 import simats.com.oralrehab.utils.Resource
@@ -16,7 +17,6 @@ import javax.inject.Inject
 class DoctorViewModel @Inject constructor(
     private val repository: OralRehabRepository
 ) : ViewModel() {
-
 
     private val _exportState = mutableStateOf<Resource<Unit>?>(null)
     val exportState: State<Resource<Unit>?> = _exportState
@@ -61,25 +61,30 @@ class DoctorViewModel @Inject constructor(
 
     fun loadPatients() {
         viewModelScope.launch {
-            _patientsState.value = Resource.Loading()
-            repository.getPatients().collect { _patientsState.value = it }
+            while (isActive) {
+                repository.getPatients().collect { _patientsState.value = it }
+                delay(3000)
+            }
         }
     }
 
     fun getDashboardStats() {
         viewModelScope.launch {
-            _dashboardStatsState.value = Resource.Loading()
-            
-            repository.getDoctorStats().collect { resource ->
-                _dashboardStatsState.value = resource
+            while (isActive) {
+                repository.getDoctorStats().collect { resource ->
+                    _dashboardStatsState.value = resource
+                }
+                delay(3000)
             }
         }
     }
 
     fun getStudyStats() {
         viewModelScope.launch {
-            _studyStatsState.value = Resource.Loading()
-            repository.getStudyStats().collect { _studyStatsState.value = it }
+            while (isActive) {
+                repository.getStudyStats().collect { _studyStatsState.value = it }
+                delay(3000)
+            }
         }
     }
 
@@ -112,11 +117,11 @@ class DoctorViewModel @Inject constructor(
 
     fun getPatientDetails(patientId: String) {
         viewModelScope.launch {
-            _selectedPatientState.value = Resource.Loading()
-            repository.getUserById(patientId).collect { _selectedPatientState.value = it }
-            
-            _selectedPatientLogsState.value = Resource.Loading()
-            repository.getDailyLogsForUser(patientId).collect { _selectedPatientLogsState.value = it }
+            while (isActive) {
+                repository.getUserById(patientId).collect { _selectedPatientState.value = it }
+                repository.getDailyLogsForUser(patientId).collect { _selectedPatientLogsState.value = it }
+                delay(3000)
+            }
         }
     }
 }

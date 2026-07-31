@@ -27,17 +27,20 @@ public class AdaptiveAlgorithmService {
      * @return IntensityResponse containing level, reps, holdSec, sets for the next session
      */
     public IntensityResponse adaptRoutine(DailyLog savedLog, boolean isNewLog) {
+        if (savedLog == null) {
+            return new IntensityResponse("static", 4, 3, 1, "static");
+        }
         User user = savedLog.getUser();
-        String mode = savedLog.getAlgorithmMode() != null
-                ? savedLog.getAlgorithmMode()
-                : (user.getAlgorithmMode() != null ? user.getAlgorithmMode() : "static");
+        String userMode = (user != null && user.getAlgorithmMode() != null) ? user.getAlgorithmMode() : "static";
+        String mode = savedLog.getAlgorithmMode() != null ? savedLog.getAlgorithmMode() : userMode;
 
         IntensityResponse next;
 
         if ("dynamic".equalsIgnoreCase(mode)) {
             next = computeDynamic(savedLog, user);
         } else {
-            next = computeStatic(user.getRecoveryDay() != null ? user.getRecoveryDay() : 0);
+            int recoveryDay = (user != null && user.getRecoveryDay() != null) ? user.getRecoveryDay() : 0;
+            next = computeStatic(recoveryDay);
         }
 
         // Persist next intensity back onto the saved log
@@ -47,7 +50,7 @@ public class AdaptiveAlgorithmService {
         savedLog.setAssignedSets(next.getSets());
         dailyLogRepository.save(savedLog);
 
-        if (isNewLog) {
+        if (isNewLog && user != null) {
             // Increment recovery day counter on the user
             int currentDay = user.getRecoveryDay() != null ? user.getRecoveryDay() : 0;
             user.setRecoveryDay(currentDay + 1);

@@ -15,16 +15,28 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+import androidx.hilt.navigation.compose.hiltViewModel
+import simats.com.oralrehab.utils.Resource
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SendRecommendationScreen(
     patientId: String? = null,
     onCloseClick: () -> Unit = {},
-    onSendClick: () -> Unit = {}
+    onSendClick: () -> Unit = {},
+    viewModel: DoctorViewModel = hiltViewModel()
 ) {
     var messageText by remember { mutableStateOf("") }
     var previewAsPatient by remember { mutableStateOf(false) }
     var applyOverride by remember { mutableStateOf(false) }
+
+    LaunchedEffect(patientId) {
+        patientId?.let { viewModel.getPatientDetails(it) }
+    }
+    val patientState = viewModel.selectedPatientState.value
+    val patient = (patientState as? Resource.Success)?.data
+    val patientName = patient?.name ?: patientId ?: "Patient Details"
+    val initials = patientName.split(" ").mapNotNull { it.firstOrNull()?.toString() }.joinToString("").take(2)
 
     Scaffold(
         topBar = {
@@ -66,13 +78,13 @@ fun SendRecommendationScreen(
                         color = Color(0xFFE1BEE7).copy(alpha = 0.5f)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("AT", fontWeight = FontWeight.Bold, color = Color(0xFF7B1FA2))
+                            Text(initials.ifEmpty { "P" }, fontWeight = FontWeight.Bold, color = Color(0xFF7B1FA2))
                         }
                     }
                     Spacer(modifier = Modifier.width(16.dp))
                     Column {
-                        Text(patientId ?: "Alex Thompson", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("Message will be delivered to: ${patientId ?: "Alex Thompson"}", fontSize = 12.sp, color = Color.Gray)
+                        Text(patientName, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("Message will be delivered to: $patientName", fontSize = 12.sp, color = Color.Gray)
                     }
                 }
             }

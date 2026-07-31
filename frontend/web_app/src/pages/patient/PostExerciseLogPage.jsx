@@ -60,6 +60,7 @@ const PostExerciseLogPage = () => {
       userId: activeUser.uid,
       date: new Date().toISOString().split('T')[0],
       painLevel,
+      romMm,
       feedback,
       reportedBy: user.role === 'caretaker' ? 'caretaker' : 'self',
       algorithmMode: activeUser.algorithmMode,

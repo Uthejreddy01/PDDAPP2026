@@ -12,12 +12,25 @@ import { ShieldCheck, User as UserIcon, Mail as MailIcon, Lock, Globe, Bell, Che
 
 const ProfileSettingsPage = () => {
   const { user, updateUser } = useAuthStore();
-  const { register, handleSubmit } = useForm({
+  const { register, handleSubmit, reset } = useForm({
     defaultValues: {
-      name: user?.name,
-      email: user?.email,
+      name: user?.name || '',
+      email: user?.email || '',
+      gender: user?.gender?.toLowerCase() || 'male',
+      dob: user?.dob || '',
     }
   });
+
+  React.useEffect(() => {
+    if (user) {
+      reset({
+        name: user.name || '',
+        email: user.email || '',
+        gender: user.gender?.toLowerCase() || 'male',
+        dob: user.dob || '',
+      });
+    }
+  }, [user, reset]);
 
   const { data: doctor } = useQuery({
     queryKey: ['linked-doctor', user?.linkedDoctorId],
@@ -26,8 +39,13 @@ const ProfileSettingsPage = () => {
   });
 
   const mutation = useMutation({
-    mutationFn: (data) => userApi.updateProfile(data),
-    onSuccess: (data) => updateUser(data),
+    mutationFn: (data) => userApi.updateProfile({
+      name: data.name,
+      gender: data.gender,
+      dob: data.dob,
+      isOnboarded: true,
+    }),
+    onSuccess: (data) => updateUser({ isOnboarded: true, ...data }),
   });
 
   const sections = [
@@ -74,18 +92,25 @@ const ProfileSettingsPage = () => {
               </div>
             </div>
 
-            <form onSubmit={handleSubmit(mutation.mutate)} className="space-y-6">
+            <form onSubmit={handleSubmit((data) => mutation.mutate(data))} className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <Input label="Full Name" {...register('name')} />
-                <Input label="Email Address" disabled {...register('email')} className="opacity-60" />
+                <div>
+                  <Input label="Email Address" disabled {...register('email')} className="opacity-60 cursor-not-allowed" />
+                  <span className="text-[11px] text-gray-400 mt-1 block">Email address cannot be changed</span>
+                </div>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-sm font-medium text-text-secondary">Gender</label>
-                  <p className="px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium capitalize">{user?.gender || 'Not specified'}</p>
+                  <select
+                    {...register('gender')}
+                    className="w-full px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm font-medium text-text-primary focus:outline-none focus:ring-2 focus:ring-primary/20 capitalize"
+                  >
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                  </select>
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-sm font-medium text-text-secondary">Date of Birth</label>
-                  <p className="px-4 py-2 bg-gray-50 rounded-lg text-sm font-medium">{user?.dob || 'Not specified'}</p>
-                </div>
+                <Input type="date" label="Date of Birth" {...register('dob')} />
               </div>
 
 

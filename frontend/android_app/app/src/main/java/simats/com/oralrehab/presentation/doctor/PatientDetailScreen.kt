@@ -45,16 +45,28 @@ fun PatientDetailScreen(
     }
     Scaffold(
         topBar = {
+            val patientName = (patientState as? Resource.Success)?.data?.name ?: patientId ?: "Patient Details"
             TopAppBar(
-                title = { Text(patientId ?: "Leo Smith", fontWeight = FontWeight.Bold) },
+                title = { Text(patientName, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
-                    Surface(color = Color(0xFFE8EAF6), shape = RoundedCornerShape(4.dp), modifier = Modifier.clickable { onAlgorithmDebugClick() }) {
-                        Text("DYNAMIC", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = Color(0xFF3F51B5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    val currentMode = (patientState as? Resource.Success)?.data?.algorithmMode?.uppercase() ?: "STATIC"
+                    Surface(
+                        color = if (currentMode == "DYNAMIC") Color(0xFFE8EAF6) else Color(0xFFE0F2F1),
+                        shape = RoundedCornerShape(4.dp),
+                        modifier = Modifier.clickable { onAlgorithmDebugClick() }
+                    ) {
+                        Text(
+                            currentMode,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            color = if (currentMode == "DYNAMIC") Color(0xFF3F51B5) else Color(0xFF00897B),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     IconButton(onClick = onSendMessageClick) {
@@ -218,7 +230,9 @@ fun PatientDetailScreen(
                             
                             val indicatorColor = when {
                                 matchingLog == null -> Color.LightGray.copy(alpha = 0.5f)
-                                matchingLog.overallStatus == "done" -> Color(0xFF00897B)
+                                matchingLog.overallStatus.equals("completed", ignoreCase = true) ||
+                                matchingLog.overallStatus.equals("done", ignoreCase = true) ||
+                                matchingLog.overallStatus.equals("good", ignoreCase = true) -> Color(0xFF00897B)
                                 else -> Color(0xFFFFB300)
                             }
                             
@@ -257,8 +271,13 @@ fun PatientDetailScreen(
                         colors = CardDefaults.cardColors(containerColor = Color.White),
                         border = BorderStroke(1.dp, Color.LightGray.copy(alpha = 0.5f))
                     ) {
+                        val notesText = if (!patient.condition.isNullOrBlank()) {
+                            patient.condition
+                        } else {
+                            "Patient is on Day ${patient.recoveryDay} of recovery. Current mode is ${patient.algorithmMode.uppercase()}. Progressing consistently with prescribed oral rehabilitation protocol."
+                        }
                         Text(
-                            "Patient is showing consistent progress. Day ${patient.recoveryDay} mobility is above average for this surgical profile. Suggest maintaining current intensity level for 3 more days before increasing complexity of pucker exercises.",
+                            notesText,
                             modifier = Modifier.padding(16.dp),
                             fontSize = 14.sp,
                             lineHeight = 20.sp,

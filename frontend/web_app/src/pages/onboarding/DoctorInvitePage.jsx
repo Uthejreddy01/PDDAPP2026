@@ -32,7 +32,8 @@ const DoctorInvitePage = () => {
   const linkMutation = useMutation({
     mutationFn: async () => {
       if (!verifiedDoctor) return;
-      return userApi.linkDoctor(verifiedDoctor.uid, code);
+      const doctorId = verifiedDoctor.id || verifiedDoctor.uid;
+      return userApi.linkDoctor(doctorId, code);
     },
     onSuccess: (updatedUser) => {
       updateUser(updatedUser);

@@ -33,10 +33,17 @@ fun ExportReportScreen(
     var exportFormat by remember { mutableStateOf("PDF") }
     val exportState by viewModel.exportState
 
+    LaunchedEffect(patientId) {
+        patientId?.let { viewModel.getPatientDetails(it) }
+    }
+    val patientState = viewModel.selectedPatientState.value
+    val patient = (patientState as? Resource.Success)?.data
+    val patientName = patient?.name ?: patientId ?: "Patient Details"
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Export Report — ${patientId ?: "Alex Thompson"}", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                title = { Text("Export Report — $patientName", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")

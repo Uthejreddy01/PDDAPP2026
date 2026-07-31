@@ -146,7 +146,7 @@ fun CaretakerHomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.AssignmentInd, null, tint = Color(0xFF3F51B5), modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(12.dp))
-                            Text("Dr. Aris has adjusted the plan.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF303F9F))
+                            Text("Your physician has adjusted the plan.", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFF303F9F))
                         }
                         Text("VIEW", color = Color(0xFF3F51B5), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }

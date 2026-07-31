@@ -327,7 +327,9 @@ fun HomeScreen(
                         val isTodayLog = log != null && log.date == DateUtils.getTodayString()
 
                         val hasCompletedExercises = if (exercises.isNotEmpty() && day > 0) {
-                            isTodayLog && log!!.exercises.any { it.completed }
+                            isTodayLog && exercises.all { ex ->
+                                log!!.exercises.any { it.name == ex.name && it.completed }
+                            }
                         } else {
                             true
                         }
@@ -347,15 +349,18 @@ fun HomeScreen(
                             Slider(
                                 value = painLevel,
                                 onValueChange = { 
-                                    painLevel = it 
-                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (hasCompletedExercises) {
+                                        painLevel = it 
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
                                 },
+                                enabled = hasCompletedExercises,
                                 valueRange = 0f..10f,
                                 steps = 9,
                                 colors = SliderDefaults.colors(
-                                    thumbColor = AmberWarning, 
-                                    activeTrackColor = AmberWarning,
-                                    inactiveTrackColor = AmberWarning.copy(alpha = 0.1f)
+                                    thumbColor = if (hasCompletedExercises) AmberWarning else Color.Gray, 
+                                    activeTrackColor = if (hasCompletedExercises) AmberWarning else Color.Gray,
+                                    inactiveTrackColor = Color.Gray.copy(alpha = 0.1f)
                                 )
                             )
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -435,7 +440,14 @@ fun HomeScreen(
 }
 
 @Composable
-fun PremiumExerciseItem(name: String, intensity: String, detail: String, isDone: Boolean, onClick: () -> Unit) {
+fun PremiumExerciseItem(
+    name: String, 
+    intensity: String, 
+    detail: String, 
+    isDone: Boolean, 
+    onToggleDone: () -> Unit = {},
+    onClick: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -490,7 +502,16 @@ fun PremiumExerciseItem(name: String, intensity: String, detail: String, isDone:
                     Text(detail, style = MaterialTheme.typography.labelSmall, color = TextTertiary)
                 }
             }
-            Icon(Icons.Default.ChevronRight, null, tint = BorderColor)
+            IconButton(
+                onClick = onToggleDone,
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(
+                    imageVector = if (isDone) Icons.Default.CheckCircle else Icons.Default.CheckBoxOutlineBlank,
+                    contentDescription = "Toggle Complete",
+                    tint = if (isDone) GreenSuccess else BorderColor
+                )
+            }
         }
     }
 }

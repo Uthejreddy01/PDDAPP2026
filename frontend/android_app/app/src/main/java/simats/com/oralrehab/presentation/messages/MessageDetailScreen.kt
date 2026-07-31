@@ -29,18 +29,24 @@ fun MessageDetailScreen(
     viewModel: MessagesViewModel = hiltViewModel()
 ) {
     val conversationState by viewModel.conversationState
+    val otherUser = (viewModel.otherUserState.value as? Resource.Success)?.data
+    val currentUser = (viewModel.currentUserState.value as? Resource.Success)?.data
     var messageText by remember { mutableStateOf("") }
 
     LaunchedEffect(otherUserId) {
         if (otherUserId != null) {
-            viewModel.getConversation(otherUserId)
+            viewModel.startRealtimeConversationSync(otherUserId)
         }
     }
+
+    val chatTitle = if (otherUser != null) {
+        if (otherUser.name.startsWith("Dr.", ignoreCase = true)) otherUser.name else "Dr. ${otherUser.name}"
+    } else "Conversation"
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Conversation", fontWeight = FontWeight.Bold, color = Color(0xFF00695C)) },
+                title = { Text(chatTitle, fontWeight = FontWeight.Bold, color = Color(0xFF00695C)) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF00695C))
@@ -103,7 +109,7 @@ fun MessageDetailScreen(
                         contentPadding = PaddingValues(vertical = 16.dp)
                     ) {
                         items(messages.reversed()) { msg ->
-                            val isMe = msg.receiverId == otherUserId
+                            val isMe = (currentUser != null && msg.senderId == currentUser.uid) || msg.receiverId == otherUserId
                             ChatBubble(msg.content, isMe)
                             Spacer(modifier = Modifier.height(8.dp))
                         }

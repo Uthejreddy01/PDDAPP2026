@@ -200,6 +200,7 @@ fun PostExerciseLogScreen(
                             userId = user.uid,
                             date = simats.com.oralrehab.utils.DateUtils.getTodayString(),
                             painLevel = painLevel.toInt(),
+                            romMm = romMm.toInt(),
                             feedback = notes,
                             exercises = updatedExercises,
                             status = status

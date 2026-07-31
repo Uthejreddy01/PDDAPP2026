@@ -148,7 +148,11 @@ fun PainAdherenceChartScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     
                     val adherenceEntryModel = if (logs.isNotEmpty()) {
-                        val adherence = logs.map { if (it.overallStatus == "COMPLETED") 1f else 0.5f }.toFloatArray()
+                        val adherence = logs.map { 
+                            if (it.overallStatus.equals("completed", ignoreCase = true) || 
+                                it.overallStatus.equals("done", ignoreCase = true) || 
+                                it.overallStatus.equals("good", ignoreCase = true)) 1f else 0.5f 
+                        }.toFloatArray()
                         entryModelOf(*adherence.toTypedArray())
                     } else {
                         entryModelOf(0f)
@@ -194,11 +198,26 @@ fun PainAdherenceChartScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("Exercise Adherence", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Spacer(modifier = Modifier.height(16.dp))
-                    ExerciseAdherenceItem("Jaw Opening", 0.9f, Color(0xFF00695C))
-                    ExerciseAdherenceItem("Side-to-Side", 0.85f, Color(0xFF00695C))
-                    ExerciseAdherenceItem("Pucker", 0.7f, Color(0xFF00695C))
-                    ExerciseAdherenceItem("Protrusion", 0.65f, Color(0xFFFFB300))
-                    ExerciseAdherenceItem("Chewing", 0.45f, Color.Red)
+                    val allExercises = logs.flatMap { it.exercises ?: emptyList() }
+                    val groupedExercises = allExercises.groupBy { it.name }
+                    if (groupedExercises.isNotEmpty()) {
+                        groupedExercises.forEach { (exName, exList) ->
+                            val completedCount = exList.count { it.completed }
+                            val totalCount = exList.size
+                            val progress = if (totalCount == 0) 1.0f else completedCount.toFloat() / totalCount
+                            val barColor = when {
+                                progress >= 0.8f -> Color(0xFF00695C)
+                                progress >= 0.5f -> Color(0xFFFFB300)
+                                else -> Color(0xFFD32F2F)
+                            }
+                            ExerciseAdherenceItem(exName, progress, barColor)
+                        }
+                    } else {
+                        ExerciseAdherenceItem("Jaw Opening", 0.0f, Color.LightGray)
+                        ExerciseAdherenceItem("Side-to-Side", 0.0f, Color.LightGray)
+                        ExerciseAdherenceItem("Pucker", 0.0f, Color.LightGray)
+                        ExerciseAdherenceItem("Protrusion", 0.0f, Color.LightGray)
+                    }
                 }
             }
 

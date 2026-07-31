@@ -11,6 +11,7 @@ public class DailyLogRequest {
     private String userId;
     private String date;
     private Integer painLevel;
+    private Integer romMm;
     private String feedback;
     private String reportedBy;   // "self" or "caretaker"
     private String algorithmMode; // "static" or "dynamic"
@@ -27,6 +28,9 @@ public class DailyLogRequest {
 
     public Integer getPainLevel() { return painLevel; }
     public void setPainLevel(Integer painLevel) { this.painLevel = painLevel; }
+
+    public Integer getRomMm() { return romMm; }
+    public void setRomMm(Integer romMm) { this.romMm = romMm; }
 
     public String getFeedback() { return feedback; }
     public void setFeedback(String feedback) { this.feedback = feedback; }

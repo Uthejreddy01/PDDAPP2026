@@ -20,6 +20,7 @@ public class DailyLog {
     private String date;
 
     private Integer painLevel = 0;
+    private Integer romMm;
 
     @Column(columnDefinition = "TEXT")
     private String feedback;
@@ -77,6 +78,8 @@ public class DailyLog {
     public void setAssignedSets(Integer assignedSets) { this.assignedSets = assignedSets; }
     public String getOverallStatus() { return overallStatus; }
     public void setOverallStatus(String overallStatus) { this.overallStatus = overallStatus; }
+    public Integer getRomMm() { return romMm; }
+    public void setRomMm(Integer romMm) { this.romMm = romMm; }
     public List<ExerciseLog> getExercises() { return exercises; }
     public void setExercises(List<ExerciseLog> exercises) { this.exercises = exercises; }
 }

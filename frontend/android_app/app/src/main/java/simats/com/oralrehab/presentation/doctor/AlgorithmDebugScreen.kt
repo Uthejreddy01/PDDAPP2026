@@ -21,17 +21,29 @@ import com.patrykandpatrick.vico.compose.chart.Chart
 import com.patrykandpatrick.vico.compose.chart.column.columnChart
 import com.patrykandpatrick.vico.core.entry.entryModelOf
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.hilt.navigation.compose.hiltViewModel
+import simats.com.oralrehab.utils.Resource
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlgorithmDebugScreen(
     patientId: String? = null,
     onBackClick: () -> Unit = {},
-    onInsightsClick: () -> Unit = {}
+    onInsightsClick: () -> Unit = {},
+    viewModel: DoctorViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(patientId) {
+        patientId?.let { viewModel.getPatientDetails(it) }
+    }
+    val patientState = viewModel.selectedPatientState.value
+    val patient = (patientState as? Resource.Success)?.data
+    val patientName = patient?.name ?: patientId ?: "Patient Details"
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Algorithm Decisions — ${patientId ?: "Alex Thompson"}", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+                title = { Text("Algorithm Decisions — $patientName", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color(0xFF00695C))

@@ -28,6 +28,8 @@ public class User {
     private String dob;
     private String gender;
     private String surgeryDate;
+    private String condition;
+    private String address;
     private UUID doctorId;
     private UUID caretakerId;
     private UUID linkedPatientId;
@@ -40,7 +42,7 @@ public class User {
     private Integer assignedSets = 2;
     private Integer assignedHoldSec = 5;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Boolean isOnboarded = false;
 
     public User() {}
@@ -121,4 +123,10 @@ public class User {
 
     public Double getAdherenceRate() { return adherenceRate; }
     public void setAdherenceRate(Double adherenceRate) { this.adherenceRate = adherenceRate; }
+
+    public String getCondition() { return condition; }
+    public void setCondition(String condition) { this.condition = condition; }
+
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
 }

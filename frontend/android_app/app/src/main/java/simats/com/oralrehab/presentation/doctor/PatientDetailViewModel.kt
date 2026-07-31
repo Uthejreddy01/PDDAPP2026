@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import simats.com.oralrehab.data.model.DailyLog
 import simats.com.oralrehab.data.model.User
@@ -25,8 +27,11 @@ class PatientDetailViewModel @Inject constructor(
 
     fun loadPatient(patientId: String) {
         viewModelScope.launch {
-            repository.getUserById(patientId).collect { _patientState.value = it }
-            repository.getDailyLogsForUser(patientId).collect { _logsState.value = it }
+            while (isActive) {
+                repository.getUserById(patientId).collect { _patientState.value = it }
+                repository.getDailyLogsForUser(patientId).collect { _logsState.value = it }
+                delay(3000)
+            }
         }
     }
 }

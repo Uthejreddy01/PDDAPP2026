@@ -161,54 +161,60 @@ const PatientListPage = () => {
                     <td className="px-6 py-4"></td>
                   </tr>
                 ))
-              ) : filteredPatients?.map((patient) => (
-                <tr 
-                  key={patient.uid} 
-                  className="hover:bg-gray-50 transition-colors cursor-pointer group"
-                  onClick={() => navigate(`/doctor/patients/${patient.uid}`)}
-                >
-                  <td className="px-6 py-6">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center text-primary-dark font-bold">
-                        {patient.name.charAt(0)}
+              ) : filteredPatients?.map((patient) => {
+                const targetId = patient.uid || patient.id || 'p1';
+                const formattedAdherence = Number(patient.adherence || 0).toFixed(2);
+                return (
+                  <tr 
+                    key={targetId} 
+                    className="hover:bg-gray-50 transition-colors cursor-pointer group"
+                    onClick={() => navigate(`/doctor/patients/${targetId}`)}
+                  >
+                    <td className="px-6 py-6">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center text-primary-dark font-bold">
+                          {patient.name.charAt(0)}
+                        </div>
+                        <div>
+                          <p className="font-bold text-text-primary group-hover:text-primary transition-colors">
+                            {patient.name} <span className="text-primary font-bold text-xs">[{patient.condition || 'Oral Surgery'}]</span>
+                          </p>
+                          <p className="text-xs text-text-secondary">{patient.email} • {patient.address || 'Local Clinic'}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-bold text-text-primary group-hover:text-primary transition-colors">{patient.name}</p>
-                        <p className="text-xs text-text-secondary">{patient.email}</p>
+                    </td>
+                    <td className="px-6 py-6">
+                      <div className="flex items-center gap-2">
+                        <Calendar size={14} className="text-text-secondary" />
+                        <span className="text-sm font-medium">Day {patient.recoveryDay || 1}</span>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-6">
-                    <div className="flex items-center gap-2">
-                      <Calendar size={14} className="text-text-secondary" />
-                      <span className="text-sm font-medium">Day {patient.recoveryDay || 1}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-6">
-                    <Badge variant={patient.algorithmMode === 'dynamic' ? 'teal' : 'gray'}>
-                      {patient.algorithmMode.toUpperCase()}
-                    </Badge>
-                  </td>
-                  <td className="px-6 py-6">
-                    <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white ${
-                      (patient.latestPain || 0) <= 3 ? 'bg-success' : (patient.latestPain || 0) <= 6 ? 'bg-warning' : 'bg-danger'
-                    }`}>
-                      {patient.latestPain || 0}
-                    </div>
-                  </td>
-                  <td className="px-6 py-6">
-                    <div className="flex items-center gap-2">
-                      <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-success" style={{ width: `${patient.adherence || 0}%` }} />
+                    </td>
+                    <td className="px-6 py-6">
+                      <Badge variant={patient.algorithmMode === 'dynamic' ? 'teal' : 'gray'}>
+                        {patient.algorithmMode ? patient.algorithmMode.toUpperCase() : 'STATIC'}
+                      </Badge>
+                    </td>
+                    <td className="px-6 py-6">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white ${
+                        (patient.latestPain || 0) <= 3 ? 'bg-success' : (patient.latestPain || 0) <= 6 ? 'bg-warning' : 'bg-danger'
+                      }`}>
+                        {patient.latestPain || 0}
                       </div>
-                      <span className="text-xs font-bold">{patient.adherence || 0}%</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-6 text-right">
-                    <ChevronRight size={18} className="text-gray-300 group-hover:text-primary transition-colors inline-block" />
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-6 py-6">
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                          <div className="h-full bg-success" style={{ width: `${Math.min(100, Math.max(0, patient.adherence || 0))}%` }} />
+                        </div>
+                        <span className="text-xs font-bold">{formattedAdherence}%</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-6 text-right">
+                      <ChevronRight size={18} className="text-gray-300 group-hover:text-primary transition-colors inline-block" />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
           {(!filteredPatients || filteredPatients.length === 0) && !isLoading && (

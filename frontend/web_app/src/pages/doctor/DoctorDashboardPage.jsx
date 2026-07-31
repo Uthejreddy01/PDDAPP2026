@@ -35,8 +35,20 @@ const DoctorDashboardPage = () => {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard title="Active Patients" value={stats?.activePatients || 0} icon={Users} colorClass="text-primary" />
-        <StatCard title="Avg. Adherence" value={stats?.averageAdherence || 0} unit="%" icon={TrendingUp} colorClass="text-success" />
-        <StatCard title="Avg. Pain Today" value={stats?.averagePainToday || 0} unit="/10" icon={Activity} colorClass="text-warning" />
+        <StatCard 
+          title="Avg. Adherence" 
+          value={stats?.averageAdherence !== undefined && stats?.averageAdherence !== null ? Number(stats.averageAdherence).toFixed(2) : '0.00'} 
+          unit="%" 
+          icon={TrendingUp} 
+          colorClass="text-success" 
+        />
+        <StatCard 
+          title="Avg. Pain Today" 
+          value={stats?.averagePainToday !== undefined && stats?.averagePainToday !== null ? Number(stats.averagePainToday).toFixed(2) : '0.00'} 
+          unit="/10" 
+          icon={Activity} 
+          colorClass="text-warning" 
+        />
         <StatCard title="Needs Attention" value={stats?.needsAttentionCount || 0} icon={AlertCircle} colorClass="text-danger" />
       </div>
 
@@ -59,7 +71,7 @@ const DoctorDashboardPage = () => {
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: i * 0.1 }}
                   className="flex items-center gap-4 p-4 rounded-xl bg-red-50/50 border border-red-100 group cursor-pointer hover:shadow-md transition-all"
-                  onClick={() => navigate(`/doctor/patients/${alert.patientId}`)}
+                  onClick={() => navigate(`/doctor/patients/${alert.patientId || alert.id || 'p2'}`)}
                 >
                   <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-danger shadow-sm">
                     <AlertCircle size={20} />

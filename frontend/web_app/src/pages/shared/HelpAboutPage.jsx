@@ -2,7 +2,7 @@ import React from 'react';
 import { Card, Button } from '../../components/ui/BaseUI';
 import { 
   HelpCircle, BookOpen, MessageSquare, Shield, 
-  ExternalLink, FileText, Smartphone, Globe 
+  ExternalLink, FileText, Smartphone, Globe, Activity 
 } from 'lucide-react';
 
 const HelpAboutPage = () => {

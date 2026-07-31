@@ -81,31 +81,67 @@ fun CalendarScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
-            // Month Selector
+            var viewRange by remember { mutableStateOf("week") }
+
+            // Range Filter Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = { viewModel.changeMonth(-1) }, modifier = Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(4.dp)).size(32.dp)) {
-                    Icon(Icons.Default.ChevronLeft, null)
-                }
-                Text(monthFormat.format(currentCalendar.time), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
-                IconButton(onClick = { viewModel.changeMonth(1) }, modifier = Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(4.dp)).size(32.dp)) {
-                    Icon(Icons.Default.ChevronRight, null)
+                listOf("2days" to "2 Days", "3days" to "3 Days", "week" to "Week", "month" to "Month").forEach { (id, label) ->
+                    val isSelected = viewRange == id
+                    Surface(
+                        onClick = { viewRange = id },
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (isSelected) TealPrimary else Color.White,
+                        border = BorderStroke(1.dp, if (isSelected) TealPrimary else Color.LightGray.copy(alpha = 0.5f)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = label,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                            textAlign = TextAlign.Center,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isSelected) Color.White else TextSecondary
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // Month Selector (Visible when month view is active)
+            if (viewRange == "month" || viewRange == "week") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { viewModel.changeMonth(-1) }, modifier = Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(4.dp)).size(32.dp)) {
+                        Icon(Icons.Default.ChevronLeft, null)
+                    }
+                    Text(
+                        if (viewRange == "week") "Current Week View" else monthFormat.format(currentCalendar.time),
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = TextPrimary
+                    )
+                    IconButton(onClick = { viewModel.changeMonth(1) }, modifier = Modifier.border(1.dp, Color.LightGray, RoundedCornerShape(4.dp)).size(32.dp)) {
+                        Icon(Icons.Default.ChevronRight, null)
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
             // Summary Card
             if (logsState is Resource.Success) {
                 val logs = (logsState as Resource.Success).data ?: emptyList()
                 val monthLogs = logs.filter { it.date.startsWith(SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(currentCalendar.time)) }
-                val done = monthLogs.count { it.overallStatus == "COMPLETED" }
-                val partial = monthLogs.count { it.overallStatus == "PARTIAL" }
+                val done = monthLogs.count { it.overallStatus == "COMPLETED" || it.overallStatus == "done" }
+                val partial = monthLogs.count { it.overallStatus == "PARTIAL" || it.overallStatus == "partial" }
                 val missed = monthLogs.count { it.overallStatus == "MISSED" }
-                val adherence = if (monthLogs.isNotEmpty()) (done * 100 / monthLogs.size) else 0
+                val adherence = if (monthLogs.isNotEmpty()) (done * 100 / monthLogs.size) else 100
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -117,13 +153,13 @@ fun CalendarScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.ShowChart, null, tint = TealPrimary, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("MONTHLY RECOVERY SUMMARY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = GrayMuted)
+                            Text("RECOVERY SUMMARY", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = GrayMuted)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = buildAnnotatedString {
-                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = TealDark)) { append("This month: ") }
-                                append("$done done, $partial partial, $missed missed — $adherence% adherence")
+                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold, color = TealDark)) { append("Progress: ") }
+                                append("$done completed, $partial partial — $adherence% adherence")
                             },
                             fontSize = 14.sp,
                             color = TextPrimary
@@ -158,6 +194,7 @@ fun CalendarScreen(
             
             DynamicCalendarGrid(
                 currentCalendar = currentCalendar,
+                viewRange = viewRange,
                 logs = logs,
                 surgeryDateStr = surgeryDateStr,
                 onDateClick = { date ->
@@ -265,105 +302,108 @@ fun CalendarLegendItem(label: String, color: Color) {
 @Composable
 fun DynamicCalendarGrid(
     currentCalendar: Calendar,
+    viewRange: String = "week",
     logs: List<DailyLog>,
     surgeryDateStr: String?,
     onDateClick: (Calendar) -> Unit
 ) {
-    val daysOfWeek = listOf("S", "M", "T", "W", "T", "F", "S")
-    
-    val cal = currentCalendar.clone() as Calendar
-    cal.set(Calendar.DAY_OF_MONTH, 1)
-    val firstDayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
-    val maxDays = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
-    
     val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+    val dayNameFormat = SimpleDateFormat("EEE", Locale.getDefault())
     val today = sdf.format(Date())
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth()) {
-            daysOfWeek.forEach { day ->
-                Text(
-                    text = day,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp,
-                    color = GrayMuted
-                )
+    val daysToDisplay: List<Calendar> = remember(currentCalendar, viewRange) {
+        val list = mutableListOf<Calendar>()
+        val now = Calendar.getInstance()
+        when (viewRange) {
+            "2days" -> {
+                for (i in 1 downTo 0) {
+                    val c = now.clone() as Calendar
+                    c.add(Calendar.DAY_OF_YEAR, -i)
+                    list.add(c)
+                }
+            }
+            "3days" -> {
+                for (i in 2 downTo 0) {
+                    val c = now.clone() as Calendar
+                    c.add(Calendar.DAY_OF_YEAR, -i)
+                    list.add(c)
+                }
+            }
+            "week" -> {
+                val c = now.clone() as Calendar
+                c.set(Calendar.DAY_OF_WEEK, c.firstDayOfWeek)
+                for (i in 0..6) {
+                    val dayCal = c.clone() as Calendar
+                    dayCal.add(Calendar.DAY_OF_YEAR, i)
+                    list.add(dayCal)
+                }
+            }
+            else -> { // Month
+                val c = currentCalendar.clone() as Calendar
+                c.set(Calendar.DAY_OF_MONTH, 1)
+                val max = c.getActualMaximum(Calendar.DAY_OF_MONTH)
+                for (i in 1..max) {
+                    val dayCal = c.clone() as Calendar
+                    dayCal.set(Calendar.DAY_OF_MONTH, i)
+                    list.add(dayCal)
+                }
             }
         }
-        
-        Spacer(modifier = Modifier.height(8.dp))
-        
-        Box(modifier = Modifier.border(1.dp, Color.LightGray.copy(alpha = 0.3f), RoundedCornerShape(8.dp)).background(Color.White)) {
-            Column {
-                var dayCounter = 1
-                for (row in 0..5) {
-                    Row(modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                        for (col in 0..6) {
-                            val currentPos = row * 7 + col
-                            val isDayInRange = currentPos >= firstDayOfWeek && dayCounter <= maxDays
-                            
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .border(0.5.dp, Color.LightGray.copy(alpha = 0.1f))
-                                    .let { 
-                                        if (isDayInRange) {
-                                            val cellCal = cal.clone() as Calendar
-                                            cellCal.set(Calendar.DAY_OF_MONTH, dayCounter)
-                                            val dateStr = sdf.format(cellCal.time)
-                                            val log = logs.find { it.date == dateStr }
-                                            
-                                            it.clickable { onDateClick(cellCal) }
-                                              .background(
-                                                when (log?.overallStatus) {
-                                                    "COMPLETED" -> TealPrimary.copy(alpha = 0.1f)
-                                                    "PARTIAL" -> Color(0xFFC05A5A).copy(alpha = 0.1f)
-                                                    "MISSED" -> RedDanger.copy(alpha = 0.1f)
-                                                    else -> Color.Transparent
-                                                }
-                                              )
-                                        } else it
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isDayInRange) {
-                                    val cellCal = cal.clone() as Calendar
-                                    cellCal.set(Calendar.DAY_OF_MONTH, dayCounter)
-                                    val dateStr = sdf.format(cellCal.time)
-                                    val isToday = dateStr == today
-                                    val isSurgery = dateStr == surgeryDateStr
-                                    val log = logs.find { it.date == dateStr }
+        list
+    }
 
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            text = dayCounter.toString(),
-                                            color = when {
-                                                isToday -> TealDark
-                                                log?.overallStatus == "COMPLETED" -> TealDark
-                                                log?.overallStatus == "PARTIAL" -> Color(0xFFC05A5A)
-                                                log?.overallStatus == "MISSED" -> RedDanger
-                                                else -> TextPrimary
-                                            },
-                                            fontWeight = if (isToday || log != null) FontWeight.Bold else FontWeight.Normal,
-                                            fontSize = 14.sp
-                                        )
-                                        if (isSurgery) {
-                                            Text("SURGERY", fontSize = 6.sp, fontWeight = FontWeight.Bold, color = TealDark)
-                                        }
-                                    }
-                                    
-                                    if (isToday) {
-                                        Box(modifier = Modifier.size(32.dp).border(1.dp, TealDark, RoundedCornerShape(8.dp)))
-                                    }
-                                    dayCounter++
-                                }
-                            }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            daysToDisplay.forEach { cellCal ->
+                val dateStr = sdf.format(cellCal.time)
+                val dayNum = cellCal.get(Calendar.DAY_OF_MONTH).toString()
+                val dayName = dayNameFormat.format(cellCal.time)
+                val isToday = dateStr == today
+                val log = logs.find { it.date == dateStr }
+
+                Card(
+                    onClick = { onDateClick(cellCal) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(80.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = when (log?.overallStatus?.lowercase()) {
+                            "completed", "done" -> TealPrimary.copy(alpha = 0.15f)
+                            "partial" -> Color(0xFFC05A5A).copy(alpha = 0.15f)
+                            "missed", "skipped" -> RedDanger.copy(alpha = 0.15f)
+                            else -> Color.White
                         }
+                    ),
+                    border = BorderStroke(
+                        1.dp, 
+                        if (isToday) TealDark else Color.LightGray.copy(alpha = 0.4f)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(dayName.uppercase(), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = GrayMuted)
+                        Text(dayNum, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (isToday) TealDark else TextPrimary)
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    when (log?.overallStatus?.lowercase()) {
+                                        "completed", "done" -> TealPrimary
+                                        "partial" -> Color(0xFFC05A5A)
+                                        "missed", "skipped" -> RedDanger
+                                        else -> Color.Transparent
+                                    }
+                                )
+                        )
                     }
-                    if (dayCounter > maxDays) break
                 }
             }
         }

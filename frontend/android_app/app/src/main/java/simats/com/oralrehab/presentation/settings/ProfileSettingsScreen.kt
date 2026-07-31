@@ -40,6 +40,7 @@ fun ProfileSettingsScreen(
 ) {
     val userState by viewModel.userState
     var showAlgorithmDialog by remember { mutableStateOf(false) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
     
     Scaffold(
         topBar = {
@@ -119,8 +120,113 @@ fun ProfileSettingsScreen(
                         }
                     }
                     Text(user.email, color = Color.Gray, fontSize = 14.sp)
-                    TextButton(onClick = { }) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!user.gender.isNullOrEmpty()) {
+                            Surface(color = Color.LightGray.copy(alpha = 0.25f), shape = RoundedCornerShape(4.dp)) {
+                                Text(
+                                    user.gender.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontSize = 11.sp,
+                                    color = Color.DarkGray,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                        if (!user.dob.isNullOrEmpty()) {
+                            Surface(color = Color.LightGray.copy(alpha = 0.25f), shape = RoundedCornerShape(4.dp)) {
+                                Text(
+                                    user.dob,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    fontSize = 11.sp,
+                                    color = Color.DarkGray,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                    TextButton(onClick = { showEditProfileDialog = true }) {
                         Text("EDIT PROFILE", color = if (user.role?.lowercase() == "doctor") Color(0xFF673AB7) else Color(0xFF00897B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+
+                    if (showEditProfileDialog) {
+                        var editName by remember { mutableStateOf(user.name) }
+                        var editGender by remember { mutableStateOf(if (user.gender.isEmpty()) "Male" else user.gender) }
+                        var editDob by remember { mutableStateOf(user.dob) }
+
+                        AlertDialog(
+                            onDismissRequest = { showEditProfileDialog = false },
+                            title = { Text("Edit Profile", fontWeight = FontWeight.Bold) },
+                            text = {
+                                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                    OutlinedTextField(
+                                        value = user.email,
+                                        onValueChange = {},
+                                        enabled = false,
+                                        label = { Text("Email Address") },
+                                        supportingText = { Text("Email address cannot be changed", fontSize = 10.sp, color = Color.Gray) },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = editName,
+                                        onValueChange = { editName = it },
+                                        label = { Text("Full Name") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Text("Gender", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        listOf("Male", "Female", "Other").forEach { option ->
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier
+                                                    .clickable { editGender = option }
+                                                    .padding(vertical = 4.dp)
+                                            ) {
+                                                RadioButton(
+                                                    selected = editGender.equals(option, ignoreCase = true),
+                                                    onClick = { editGender = option }
+                                                )
+                                                Text(option, fontSize = 13.sp)
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = editDob,
+                                        onValueChange = { editDob = it },
+                                        label = { Text("Date of Birth (YYYY-MM-DD)") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true
+                                    )
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        viewModel.updateProfileDetails(editName, editGender, editDob)
+                                        showEditProfileDialog = false
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00897B))
+                                ) {
+                                    Text("Save")
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showEditProfileDialog = false }) {
+                                    Text("Cancel")
+                                }
+                            }
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(24.dp))

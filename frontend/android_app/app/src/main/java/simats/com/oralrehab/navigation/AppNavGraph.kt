@@ -159,13 +159,48 @@ fun AppNavGraph(navController: NavHostController) {
             val exerciseId = backStackEntry.arguments?.getString("exerciseId")
             val reps = backStackEntry.arguments?.getInt("reps") ?: 10
             val holdTime = backStackEntry.arguments?.getInt("holdTime") ?: 5
+            val patientViewModel: PatientViewModel = hiltViewModel()
+
             ExerciseSessionScreen(
                 exerciseName = exerciseId,
                 reps = reps,
                 holdTime = holdTime,
+                sets = (patientViewModel.userState.value as? simats.com.oralrehab.utils.Resource.Success)?.data?.assignedSets ?: 2,
                 onBackClick = { navController.popBackStack() },
                 onCompleteClick = { name, completed -> 
-                    navController.navigate(Screen.PostExerciseLog.createRoute(role ?: "patient", name, completed)) 
+                    val user = (patientViewModel.userState.value as? simats.com.oralrehab.utils.Resource.Success)?.data
+                    if (user != null) {
+                        val existingExercises = (patientViewModel.latestLogState.value as? simats.com.oralrehab.utils.Resource.Success)?.data?.let { log ->
+                            if (log.date == simats.com.oralrehab.utils.DateUtils.getTodayString()) {
+                                log.exercises.map {
+                                    simats.com.oralrehab.data.model.DailyLogRequest.ExerciseLogDto(
+                                        exerciseId = it.exerciseId,
+                                        name = it.name,
+                                        completed = it.completed
+                                    )
+                                }
+                            } else null
+                        } ?: emptyList()
+
+                        val updatedExercises = existingExercises.filter { it.name != name } + 
+                            simats.com.oralrehab.data.model.DailyLogRequest.ExerciseLogDto(
+                                exerciseId = null,
+                                name = name ?: "",
+                                completed = completed
+                            )
+
+                        val currentPain = (patientViewModel.latestLogState.value as? simats.com.oralrehab.utils.Resource.Success)?.data?.painLevel ?: 3
+
+                        patientViewModel.submitDailyLog(
+                            userId = user.uid,
+                            date = simats.com.oralrehab.utils.DateUtils.getTodayString(),
+                            painLevel = currentPain,
+                            feedback = "Exercise completed via session",
+                            exercises = updatedExercises,
+                            status = "partial"
+                        )
+                    }
+                    navController.popBackStack()
                 }
             )
         }

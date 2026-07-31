@@ -15,6 +15,7 @@ import {
   Tooltip, ResponsiveContainer, BarChart, Bar 
 } from 'recharts';
 import { formatDate } from '../../utils/algorithmUtils';
+import { motion } from 'framer-motion';
 
 const PatientDetailPage = () => {
   const { patientId } = useParams();
@@ -24,12 +25,14 @@ const PatientDetailPage = () => {
   const { data: patient, isLoading: loadingPatient } = useQuery({
     queryKey: ['patient', patientId],
     queryFn: () => userApi.getUser(patientId),
+    refetchInterval: 3000,
   });
 
   const { data: logs } = useQuery({
     queryKey: ['logs', patientId],
     queryFn: () => logApi.getLogsForUser(patientId),
     enabled: !!patientId,
+    refetchInterval: 3000,
   });
 
   const exportMutation = useMutation({
@@ -54,6 +57,14 @@ const PatientDetailPage = () => {
     total: log.exercises?.length || 0,
   })).reverse();
 
+  const avgPain = logs && logs.length > 0
+    ? (logs.reduce((sum, l) => sum + (l.painLevel || 0), 0) / logs.length).toFixed(2)
+    : (patient?.latestPain ? Number(patient.latestPain).toFixed(2) : '0.00');
+
+  const adherence = logs && logs.length > 0
+    ? ((logs.filter(l => l.overallStatus === 'completed' || l.completed).length / logs.length) * 100).toFixed(2)
+    : (patient?.adherence ? Number(patient.adherence).toFixed(2) : '100.00');
+
   return (
     <div className="space-y-8">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -62,14 +73,14 @@ const PatientDetailPage = () => {
             <ChevronLeft size={20} />
           </Button>
           <div className="w-16 h-16 rounded-2xl bg-primary-light flex items-center justify-center text-primary-dark text-2xl font-bold">
-            {patient?.name.charAt(0)}
+            {patient?.name ? patient.name.charAt(0) : 'P'}
           </div>
           <div>
-            <h1 className="text-2xl font-display font-bold text-text-primary">{patient?.name}</h1>
+            <h1 className="text-2xl font-display font-bold text-text-primary">{patient?.name || 'Patient Overview'}</h1>
             <div className="flex items-center gap-2 text-sm text-text-secondary">
-              <span>{patient?.gender}</span>
+              <span>{patient?.gender || 'Patient'}</span>
               <span>•</span>
-              <span>{patient?.email}</span>
+              <span>{patient?.email || ''}</span>
             </div>
           </div>
         </div>
@@ -86,7 +97,7 @@ const PatientDetailPage = () => {
       </header>
 
       <div className="flex border-b border-gray-100 gap-8 overflow-x-auto no-scrollbar">
-        {['overview', 'logs', 'charts', 'messages', 'settings'].map(tab => (
+        {['overview', 'logs', 'charts', 'settings'].map(tab => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
@@ -108,8 +119,8 @@ const PatientDetailPage = () => {
             <div className="space-y-8">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <StatCard title="Recovery Day" value={patient?.recoveryDay || 1} icon={Calendar} colorClass="text-accent-blue" />
-                <StatCard title="Avg. Pain" value={3.2} icon={Activity} colorClass="text-danger" />
-                <StatCard title="Adherence" value={85} unit="%" icon={Save} colorClass="text-success" />
+                <StatCard title="Avg. Pain" value={avgPain} icon={Activity} colorClass="text-danger" />
+                <StatCard title="Adherence" value={adherence} unit="%" icon={Save} colorClass="text-success" />
               </div>
 
               <Card>
@@ -119,18 +130,20 @@ const PatientDetailPage = () => {
                     <div className="flex justify-between p-4 rounded-xl bg-gray-50">
                       <span className="text-text-secondary">Algorithm Mode</span>
                       <Badge variant={patient?.algorithmMode === 'dynamic' ? 'teal' : 'gray'}>
-                        {patient?.algorithmMode?.toUpperCase()}
+                        {patient?.algorithmMode ? patient.algorithmMode.toUpperCase() : 'STATIC'}
                       </Badge>
                     </div>
                     <div className="flex justify-between p-4 rounded-xl bg-gray-50">
                       <span className="text-text-secondary">Intensity Level</span>
-                      <Badge variant="amber">MEDIUM</Badge>
+                      <Badge variant="amber">{patient?.assignedIntensityLevel?.toUpperCase() || 'MEDIUM'}</Badge>
                     </div>
                   </div>
                   <div className="space-y-4">
                     <div className="flex justify-between px-2">
                       <span className="text-sm font-medium">Daily Target</span>
-                      <span className="text-sm text-text-secondary">3 Sets / 12 Reps</span>
+                      <span className="text-sm text-text-secondary">
+                        {patient?.assignedSets || 3} Sets / {patient?.assignedReps || 12} Reps ({patient?.assignedHoldSec || 5}s Hold)
+                      </span>
                     </div>
                     <div className="flex justify-between px-2">
                       <span className="text-sm font-medium">Surgery Date</span>
@@ -142,7 +155,7 @@ const PatientDetailPage = () => {
 
               <Card>
                 <div className="flex items-center justify-between mb-6">
-                  <h2 className="text-lg font-bold">Recent Logs</h2>
+                  <h2 className="text-lg font-bold">Recent Exercise Logs</h2>
                   <Button variant="ghost" size="sm" onClick={() => setActiveTab('logs')}>View all logs</Button>
                 </div>
                 <div className="space-y-4">
@@ -156,12 +169,17 @@ const PatientDetailPage = () => {
                         </div>
                         <div>
                           <p className="font-bold text-sm">{formatDate(log.date)}</p>
-                          <p className="text-xs text-text-secondary">{log.exercises?.filter(e => e.completed).length} exercises completed</p>
+                          <p className="text-xs text-text-secondary">
+                            {log.exercises?.filter(e => e.completed).length || 0} of {log.exercises?.length || 0} exercises completed {log.romMm ? `• ${log.romMm}mm ROM` : ''}
+                          </p>
                         </div>
                       </div>
                       <ArrowRight size={18} className="text-gray-300" />
                     </div>
                   ))}
+                  {(!logs || logs.length === 0) && (
+                    <p className="text-sm text-text-secondary text-center py-6">No logs submitted yet for this patient.</p>
+                  )}
                 </div>
               </Card>
             </div>
@@ -176,9 +194,7 @@ const PatientDetailPage = () => {
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
                     <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748B' }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#64748B' }} domain={[0, 10]} />
-                    <Tooltip 
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}
-                    />
+                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }} />
                     <Line type="monotone" dataKey="pain" stroke="#00897B" strokeWidth={3} dot={{ fill: '#00897B', strokeWidth: 2, r: 4 }} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -201,32 +217,58 @@ const PatientDetailPage = () => {
 
           {activeTab === 'logs' && (
             <Card>
-              <h2 className="text-lg font-bold mb-6">Complete Log History</h2>
-              <div className="space-y-4">
+              <h2 className="text-lg font-bold mb-6">Complete Exercise History & Pain Logs</h2>
+              <div className="space-y-6">
                 {logs?.map(log => (
-                  <div key={log.id} className="p-6 border border-gray-100 rounded-2xl hover:shadow-sm transition-all">
-                    <div className="flex items-start justify-between mb-4">
+                  <div key={log.id} className="p-6 border border-gray-100 rounded-2xl hover:shadow-sm transition-all space-y-4 bg-surface">
+                    <div className="flex items-start justify-between">
                       <div className="flex items-center gap-4">
-                        <div className={`w-12 h-12 rounded-full flex items-center justify-center text-white text-lg font-bold ${
+                        <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white text-lg font-bold shadow-sm ${
                           log.painLevel <= 3 ? 'bg-success' : log.painLevel <= 6 ? 'bg-warning' : 'bg-danger'
                         }`}>
                           {log.painLevel}
                         </div>
                         <div>
-                          <p className="font-bold text-text-primary">{formatDate(log.date)}</p>
-                          <p className="text-xs text-text-secondary capitalize">Status: {log.overallStatus}</p>
+                          <p className="font-bold text-text-primary text-base">{formatDate(log.date)}</p>
+                          <p className="text-xs text-text-secondary capitalize flex items-center gap-2 mt-0.5">
+                            <span>Status: <strong>{log.overallStatus || 'completed'}</strong></span>
+                            {log.romMm && <span>• ROM: <strong>{log.romMm} mm</strong></span>}
+                          </p>
                         </div>
                       </div>
                       <Badge variant={log.reportedBy === 'self' ? 'teal' : 'purple'}>
-                        {log.reportedBy.toUpperCase()} REPORT
+                        {log.reportedBy ? log.reportedBy.toUpperCase() : 'SELF'} REPORT
                       </Badge>
                     </div>
+
+                    {/* Itemized Exercise List with Ticks */}
+                    {log.exercises && log.exercises.length > 0 && (
+                      <div className="bg-gray-50 p-4 rounded-xl space-y-2">
+                        <p className="text-xs font-bold text-text-secondary uppercase tracking-wider">Exercise Breakdown</p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+                          {log.exercises.map((ex, idx) => (
+                            <div key={idx} className="flex items-center justify-between p-2.5 bg-white rounded-lg border border-gray-100 text-xs">
+                              <span className="font-medium text-text-primary">{ex.name}</span>
+                              <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                                ex.completed ? 'bg-success/15 text-success-dark' : 'bg-gray-100 text-text-secondary'
+                              }`}>
+                                {ex.completed ? 'Completed ✓' : 'Pending'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="bg-gray-50 p-4 rounded-xl">
-                      <p className="text-sm font-medium text-text-secondary mb-2 uppercase text-[10px] tracking-wider">Feedback</p>
-                      <p className="text-sm text-text-primary italic">"{log.feedback || 'No feedback provided'}"</p>
+                      <p className="text-xs font-bold text-text-secondary uppercase tracking-wider mb-1">Patient Feedback</p>
+                      <p className="text-sm text-text-primary italic">"{log.feedback || 'No feedback notes entered'}"</p>
                     </div>
                   </div>
                 ))}
+                {(!logs || logs.length === 0) && (
+                  <p className="text-sm text-text-secondary text-center py-10">No exercise logs found for this patient.</p>
+                )}
               </div>
             </Card>
           )}

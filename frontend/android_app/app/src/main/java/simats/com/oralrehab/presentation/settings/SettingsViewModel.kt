@@ -35,7 +35,16 @@ class SettingsViewModel @Inject constructor(
     fun updateAlgorithmMode(mode: String) {
         val currentUser = (_userState.value as? Resource.Success)?.data ?: return
         viewModelScope.launch {
-            repository.updateProfile(currentUser.copy(algorithmMode = mode)).collect { resource ->
+            repository.updateProfile(currentUser.copy(algorithmMode = mode, isOnboarded = true)).collect { resource ->
+                _userState.value = resource
+            }
+        }
+    }
+
+    fun updateProfileDetails(name: String, gender: String, dob: String) {
+        val currentUser = (_userState.value as? Resource.Success)?.data ?: return
+        viewModelScope.launch {
+            repository.updateProfile(currentUser.copy(name = name, gender = gender, dob = dob, isOnboarded = true)).collect { resource ->
                 _userState.value = resource
             }
         }

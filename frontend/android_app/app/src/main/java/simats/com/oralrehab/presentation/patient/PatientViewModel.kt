@@ -107,6 +107,7 @@ class PatientViewModel @Inject constructor(
         userId: String,
         date: String,
         painLevel: Int,
+        romMm: Int? = null,
         feedback: String,
         exercises: List<DailyLogRequest.ExerciseLogDto>,
         status: String
@@ -115,6 +116,7 @@ class PatientViewModel @Inject constructor(
             userId = userId,
             date = date,
             painLevel = painLevel,
+            romMm = romMm,
             feedback = feedback,
             overallStatus = status,
             exercises = exercises

@@ -13,6 +13,7 @@ const ProxyConfirmPage = () => {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const [painLevel, setPainLevel] = useState(3);
+  const [romMm, setRomMm] = useState(35);
   const [feedback, setFeedback] = useState('');
   const [overallStatus, setOverallStatus] = useState('completed');
   
@@ -44,6 +45,7 @@ const ProxyConfirmPage = () => {
       userId: patient.uid,
       date: new Date().toISOString(),
       painLevel,
+      romMm,
       feedback: `[Reported by Caretaker] ${feedback}`,
       reportedBy: 'caretaker',
       algorithmMode: patient.algorithmMode,
@@ -102,6 +104,28 @@ const ProxyConfirmPage = () => {
               onChange={(e) => setPainLevel(parseInt(e.target.value))}
               className="w-full h-3 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-primary"
             />
+          </div>
+
+          <div className="flex flex-col gap-2 bg-blue-50/50 p-4 rounded-xl border border-blue-100">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                <span>📏 Maximum Mouth Opening (ROM)</span>
+              </label>
+              <span className="text-sm font-bold text-primary">{romMm} mm</span>
+            </div>
+            <input 
+              type="range" 
+              min="10" 
+              max="60" 
+              value={romMm} 
+              onChange={(e) => setRomMm(parseInt(e.target.value))}
+              className="w-full h-2.5 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-primary"
+            />
+            <div className="flex justify-between text-[11px] text-text-secondary">
+              <span>10mm (Severe Restrict)</span>
+              <span>35-40mm (Functional Target)</span>
+              <span>60mm (Full)</span>
+            </div>
           </div>
 
           <div>

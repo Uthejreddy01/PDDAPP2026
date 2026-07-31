@@ -186,7 +186,7 @@ fun PatientListScreen(
 
                                 PatientListItem(
                                     initials = initials,
-                                    name = patient.name,
+                                    name = "${patient.name} [${patient.condition ?: "Oral Surgery"}]",
                                     day = "Day ${patient.recoveryDay}",
                                     mode = patient.algorithmMode.uppercase(),
                                     adherence = adherenceStr,

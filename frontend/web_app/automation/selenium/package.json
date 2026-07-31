@@ -1,0 +1,13 @@
+{
+  "name": "selenium-web-e2e",
+  "version": "1.0.0",
+  "description": "Selenium Web End-to-End Automation Suite for PDD Project Web App",
+  "main": "selenium_runner.js",
+  "type": "commonjs",
+  "scripts": {
+    "test": "node selenium_runner.js"
+  },
+  "dependencies": {
+    "selenium-webdriver": "^4.20.0"
+  }
+}

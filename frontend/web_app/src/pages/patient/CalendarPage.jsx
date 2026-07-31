@@ -3,26 +3,54 @@ import { useQuery } from '@tanstack/react-query';
 import { logApi } from '../../api/log.api';
 import { useAuthStore } from '../../store/authStore';
 import { Card, Badge, Button } from '../../components/ui/BaseUI';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, addMonths, subMonths } from 'date-fns';
-import { ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, XCircle, Calendar } from 'lucide-react';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isToday, addMonths, subMonths, startOfWeek, endOfWeek, subDays } from 'date-fns';
+import { ChevronLeft, ChevronRight, CheckCircle2, AlertCircle, XCircle, Calendar, Filter } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const CalendarPage = () => {
   const { user } = useAuthStore();
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [viewRange, setViewRange] = useState('week'); // '2days' | '3days' | 'week' | 'month'
+
+  const userId = user?.uid || user?.id;
 
   const { data: logs } = useQuery({
-    queryKey: ['logs', user?.uid],
-    queryFn: () => logApi.getLogsForUser(user?.uid),
-    enabled: !!user?.uid,
+    queryKey: ['logs', userId],
+    queryFn: () => logApi.getLogsForUser(userId),
+    enabled: !!userId,
   });
 
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
-  const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const getDaysToDisplay = () => {
+    if (viewRange === '2days') {
+      return eachDayOfInterval({ start: subDays(new Date(), 1), end: new Date() });
+    }
+    if (viewRange === '3days') {
+      return eachDayOfInterval({ start: subDays(new Date(), 2), end: new Date() });
+    }
+    if (viewRange === 'week') {
+      return eachDayOfInterval({ start: startOfWeek(currentDate), end: endOfWeek(currentDate) });
+    }
+    return eachDayOfInterval({ start: startOfMonth(currentDate), end: endOfMonth(currentDate) });
+  };
 
-  const getLogForDay = (date) => logs?.find(log => isSameDay(new Date(log.date), date));
+  const days = getDaysToDisplay();
+
+  const getLogForDay = (date) => {
+    if (!logs) return null;
+    const targetStr = format(date, 'yyyy-MM-dd');
+    return logs.find(log => {
+      if (log.date === targetStr) return true;
+      try {
+        const parts = log.date.split('-');
+        if (parts.length === 3) {
+          const logDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+          return isSameDay(logDate, date);
+        }
+      } catch (e) {}
+      return false;
+    });
+  };
 
   const selectedLog = getLogForDay(selectedDate);
 
@@ -34,38 +62,71 @@ const CalendarPage = () => {
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center justify-between">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold text-text-primary">Activity Calendar</h1>
           <p className="text-text-secondary mt-1">Track your consistency and recovery progress</p>
+        </div>
+
+        {/* View Range Filter Toggles */}
+        <div className="flex bg-gray-100 p-1.5 rounded-2xl gap-1 shrink-0">
+          {[
+            { id: '2days', label: '2 Days' },
+            { id: '3days', label: '3 Days' },
+            { id: 'week', label: 'Week' },
+            { id: 'month', label: 'Month' },
+          ].map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setViewRange(tab.id)}
+              className={`px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all ${
+                viewRange === tab.id
+                  ? 'bg-primary text-white shadow-md'
+                  : 'text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <Card className="lg:col-span-2">
           <div className="flex items-center justify-between mb-8">
-            <h2 className="text-xl font-bold">{format(currentMonth, 'MMMM yyyy')}</h2>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
-                <ChevronLeft size={18} />
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>
-                <ChevronRight size={18} />
-              </Button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-7 gap-2 mb-2">
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-              <div key={day} className="text-center text-[10px] font-bold text-text-secondary uppercase tracking-widest py-2">
-                {day}
+            <h2 className="text-xl font-bold">
+              {viewRange === 'month' 
+                ? format(currentDate, 'MMMM yyyy')
+                : viewRange === 'week'
+                  ? `Week of ${format(startOfWeek(currentDate), 'MMM d, yyyy')}`
+                  : `Recent ${viewRange === '2days' ? '2 Days' : '3 Days'} Progress`}
+            </h2>
+            {viewRange !== '2days' && viewRange !== '3days' && (
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => setCurrentDate(subMonths(currentDate, 1))}>
+                  <ChevronLeft size={18} />
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => setCurrentDate(addMonths(currentDate, 1))}>
+                  <ChevronRight size={18} />
+                </Button>
               </div>
-            ))}
+            )}
           </div>
 
-          <div className="grid grid-cols-7 gap-2">
-            {/* Padding for start of month */}
-            {[...Array(monthStart.getDay())].map((_, i) => (
+          {viewRange === 'month' && (
+            <div className="grid grid-cols-7 gap-2 mb-2">
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+                <div key={day} className="text-center text-[10px] font-bold text-text-secondary uppercase tracking-widest py-2">
+                  {day}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className={`grid gap-3 ${
+            viewRange === '2days' ? 'grid-cols-2' : viewRange === '3days' ? 'grid-cols-3' : 'grid-cols-7'
+          }`}>
+            {viewRange === 'month' && [...Array(startOfMonth(currentDate).getDay())].map((_, i) => (
               <div key={`pad-${i}`} className="aspect-square" />
             ))}
 
@@ -78,19 +139,27 @@ const CalendarPage = () => {
                 <button
                   key={day.toISOString()}
                   onClick={() => setSelectedDate(day)}
-                  className={`aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all border ${
+                  className={`p-4 min-h-[90px] rounded-2xl flex flex-col items-center justify-between relative transition-all border ${
                     isSelected 
-                    ? 'border-primary ring-2 ring-primary/20 bg-white' 
-                    : 'border-transparent hover:bg-gray-50'
+                    ? 'border-primary ring-2 ring-primary/20 bg-white shadow-md' 
+                    : 'border-gray-100 hover:bg-gray-50 bg-white'
                   }`}
                 >
-                  <span className={`text-sm font-bold ${isCurrToday ? 'text-primary underline' : 'text-text-primary'}`}>
+                  <span className="text-[10px] font-bold text-text-secondary uppercase">
+                    {format(day, 'EEE')}
+                  </span>
+                  <span className={`text-lg font-extrabold ${isCurrToday ? 'text-primary underline' : 'text-text-primary'}`}>
                     {format(day, 'd')}
                   </span>
-                  {log && (
-                    <div className={`w-1.5 h-1.5 rounded-full mt-1 ${
-                      log.overallStatus === 'completed' ? 'bg-success' : log.overallStatus === 'partial' ? 'bg-warning' : 'bg-danger'
-                    }`} />
+                  {log ? (
+                    <div className="flex items-center gap-1">
+                      <div className={`w-2 h-2 rounded-full ${
+                        log.overallStatus === 'completed' ? 'bg-success' : log.overallStatus === 'partial' ? 'bg-warning' : 'bg-danger'
+                      }`} />
+                      <span className="text-[9px] font-bold uppercase text-text-secondary">{log.overallStatus || 'Log'}</span>
+                    </div>
+                  ) : (
+                    <span className="text-[9px] text-gray-300 font-medium">No log</span>
                   )}
                 </button>
               );
@@ -180,7 +249,7 @@ const CalendarPage = () => {
             <div className="space-y-2 text-sm opacity-90">
               <div className="flex justify-between">
                 <span>Days Logged</span>
-                <span className="font-bold">{logs?.filter(l => isSameDay(startOfMonth(new Date(l.date)), monthStart)).length || 0}</span>
+                <span className="font-bold">{logs?.filter(l => isSameDay(startOfMonth(new Date(l.date)), startOfMonth(currentDate))).length || 0}</span>
               </div>
               <div className="flex justify-between">
                 <span>Completion Rate</span>

@@ -78,24 +78,31 @@ const InboxPage = () => {
     const list = [];
     if (user?.role === 'patient') {
       if (doctor) {
-        list.push({ uid: doctor.uid || doctor.id, name: doctor.name, role: 'doctor', lastMsg: 'How is the pain today?', time: '10:30 AM' });
+        const docName = doctor.name.startsWith('Dr.') ? doctor.name : `Dr. ${doctor.name}`;
+        list.push({ uid: doctor.uid || doctor.id, name: docName, role: 'doctor', lastMsg: 'Clinical communication thread', time: 'Today' });
       }
       if (caretaker) {
-        list.push({ uid: caretaker.uid || caretaker.id, name: caretaker.name, role: 'caretaker', lastMsg: 'Proxy check-in active', time: '10:35 AM' });
+        list.push({ uid: caretaker.uid || caretaker.id, name: caretaker.name, role: 'caretaker', lastMsg: 'Proxy check-in active', time: 'Today' });
       }
     } else if (user?.role === 'caretaker') {
       if (patient) {
-        list.push({ uid: patient.uid || patient.id, name: patient.name, role: 'patient', lastMsg: 'Recovery check-in status', time: '10:40 AM' });
+        list.push({ uid: patient.uid || patient.id, name: patient.name, role: 'patient', lastMsg: 'Recovery check-in status', time: 'Today' });
       }
     } else if (user?.role === 'doctor') {
       if (patients) {
         patients.forEach(p => {
-          list.push({ uid: p.uid || p.id, name: p.name, role: 'patient', lastMsg: 'View progress dashboard', time: 'Yesterday' });
+          list.push({ uid: p.uid || p.id, name: p.name, role: 'patient', lastMsg: 'View progress dashboard', time: 'Today' });
         });
       }
     }
     return list;
   }, [user, doctor, caretaker, patient, patients]);
+
+  React.useEffect(() => {
+    if (!selectedChat && chats.length > 0) {
+      setSelectedChat(chats[0]);
+    }
+  }, [chats, selectedChat]);
 
   return (
     <div className="h-[calc(100vh-140px)] flex gap-6">
