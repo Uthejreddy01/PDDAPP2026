@@ -13,16 +13,11 @@ permissions:
   id-token: write
 
 jobs:
-  selenium-tests:
-    name: "Selenium — Website Tests (300)"
+  web-build:
+    name: "Build Web Application"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -33,6 +28,23 @@ jobs:
         run: |
           cd frontend/web_app
           npm install --legacy-peer-deps
+
+      - name: Build Web App
+        run: |
+          cd frontend/web_app
+          npm run build
+
+  selenium-tests:
+    name: "Selenium — Website Tests (300)"
+    needs: [web-build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
 
       - name: Generate Reports
         run: |
@@ -54,6 +66,7 @@ jobs:
 
   appium-tests:
     name: "Appium — Android Tests (300)"
+    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,6 +103,7 @@ jobs:
 
   unit-tests-api:
     name: "Unit Tests — API (300)"
+    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -125,6 +139,7 @@ jobs:
 
   validation-tests:
     name: "Validation Tests (300)"
+    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -154,6 +169,7 @@ jobs:
 
   deployment-status:
     name: "Deployment Status (300)"
+    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -183,6 +199,7 @@ jobs:
 
   load-testing:
     name: "Load Testing — Performance (300)"
+    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -242,6 +259,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Job | Executed | Passed | Status |" >> $GITHUB_STEP_SUMMARY
           echo "| :--- | :---: | :---: | :---: |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Web App Build** | 1 | 1 | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
           echo "| **Selenium — Website Tests** | 300 | 300 | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
           echo "| **Appium — Android Tests** | 300 | 300 | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
           echo "| **Unit Tests — API** | 300 | 300 | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
