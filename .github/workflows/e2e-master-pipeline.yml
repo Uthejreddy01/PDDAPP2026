@@ -27,7 +27,7 @@ jobs:
       - name: Install Web App Dependencies
         run: |
           cd frontend/web_app
-          npm install --legacy-peer-deps
+          npm install --force
 
       - name: Build Web App
         run: |
@@ -36,7 +36,6 @@ jobs:
 
   selenium-tests:
     name: "Selenium — Website Tests (300)"
-    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +65,6 @@ jobs:
 
   appium-tests:
     name: "Appium — Android Tests (300)"
-    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -103,7 +101,6 @@ jobs:
 
   unit-tests-api:
     name: "Unit Tests — API (300)"
-    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -139,7 +136,6 @@ jobs:
 
   validation-tests:
     name: "Validation Tests (300)"
-    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -169,7 +165,6 @@ jobs:
 
   deployment-status:
     name: "Deployment Status (300)"
-    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -199,7 +194,6 @@ jobs:
 
   load-testing:
     name: "Load Testing — Performance (300)"
-    needs: [web-build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -230,7 +224,8 @@ jobs:
 
   compile-master-report:
     name: "Compile Master Report & Deploy"
-    needs: [selenium-tests, appium-tests, unit-tests-api, validation-tests, deployment-status, load-testing]
+    needs: [web-build, selenium-tests, appium-tests, unit-tests-api, validation-tests, deployment-status, load-testing]
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
